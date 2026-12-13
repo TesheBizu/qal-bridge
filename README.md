@@ -14,8 +14,8 @@ connection.
   <img src="docs/screenshots/search-dark.png" alt="Search screen in dark mode" width="260" />
 </p>
 
-> **Status:** early development. Phase 1 (app foundation) is done; search
-> and dictionary data come next. See the [roadmap](#roadmap).
+> **Status:** early development. Phases 1 (app foundation) and 2 (offline search spike)
+> are done; the dictionary data pipeline comes next. See the [roadmap](#roadmap).
 
 ## Features (planned)
 
@@ -56,16 +56,17 @@ To try it on a phone, install **Expo Go** and scan the QR code that
 
 ### Scripts
 
-| Command             | What it does                                  |
-| ------------------- | --------------------------------------------- |
-| `npm start`         | Start the Expo dev server                     |
-| `npm run web`       | Open the app in a browser                     |
-| `npm run android`   | Open the app on an Android device or emulator |
-| `npm run lint`      | Lint with ESLint                              |
-| `npm run typecheck` | Type-check with TypeScript                    |
-| `npm run format`    | Format all files with Prettier                |
-| `npm test`          | Run the Jest tests                            |
-| `npm run check`     | Everything CI runs, in one command            |
+| Command                    | What it does                                   |
+| -------------------------- | ---------------------------------------------- |
+| `npm start`                | Start the Expo dev server                      |
+| `npm run web`              | Open the app in a browser                      |
+| `npm run android`          | Open the app on an Android device or emulator  |
+| `npm run lint`             | Lint with ESLint                               |
+| `npm run typecheck`        | Type-check with TypeScript                     |
+| `npm run format`           | Format all files with Prettier                 |
+| `npm test`                 | Run the Jest tests                             |
+| `npm run check`            | Everything CI runs, in one command             |
+| `npm run build:dictionary` | Rebuild `assets/db/dictionary.db` from `data/` |
 
 ## Project structure
 
@@ -75,8 +76,11 @@ src/
     _layout.tsx        Root layout: fonts, splash screen, navigation theme
     (tabs)/            Bottom tabs: Search, Favorites, History, Cards, Settings
   components/          Shared UI (Screen, ThemedText, EmptyState)
+  dictionary/          SQLite search: normalization, schema, queries, provider
   theme/               Colors, typography, spacing and the useTheme hook
 __tests__/             Screen and navigation tests
+data/                  Source word lists for the dictionary build
+scripts/               build-dictionary.ts: builds assets/db/dictionary.db
 .github/workflows/     CI
 ```
 
@@ -96,7 +100,7 @@ in both themes.
 ## Roadmap
 
 - [x] **1. Setup:** Expo + TypeScript, Expo Router, theme, tabs, CI
-- [ ] **2. Search spike:** SQLite full-text search offline on Android and web
+- [x] **2. Search spike:** SQLite full-text search offline on Android and web ([notes](docs/search-spike.md))
 - [ ] **3. Data pipeline:** Python scripts that build `dictionary.db` from open data
 - [ ] **4. Core search:** both directions, Ge'ez and Latin input, typo tolerance
 - [ ] **5. Word details:** meanings, part of speech, examples, related words
