@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { useColorScheme } from './use-color-scheme';
 
 import { colors, type ColorScheme, type ThemeColors } from './colors';
 import { radius, spacing } from './spacing';
