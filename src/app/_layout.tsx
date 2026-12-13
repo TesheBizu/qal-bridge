@@ -16,6 +16,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { DictionaryProvider } from '@/dictionary/provider';
 import { useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -56,7 +57,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }} />
+      <DictionaryProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </DictionaryProvider>
     </ThemeProvider>
   );
 }

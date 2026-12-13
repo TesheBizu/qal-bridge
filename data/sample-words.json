@@ -1,0 +1,128 @@
+[
+  {
+    "amharic": "ሰላም",
+    "transliterations": ["selam", "sälam"],
+    "english": ["peace", "hello"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ሰላምታ",
+    "transliterations": ["selamta", "sälamta"],
+    "english": ["greeting"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ቃል",
+    "transliterations": ["qal", "kal"],
+    "english": ["word", "promise"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ውሃ",
+    "transliterations": ["wiha", "wəha", "wuha"],
+    "english": ["water"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ድልድይ",
+    "transliterations": ["dildiy", "dəldəy"],
+    "english": ["bridge"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ቤት",
+    "transliterations": ["bet"],
+    "english": ["house", "home"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ቤተ ክርስቲያን",
+    "transliterations": ["bete kristiyan", "betä krəstiyan"],
+    "english": ["church"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "መጽሐፍ",
+    "transliterations": ["metsihaf", "mäṣəḥaf"],
+    "english": ["book"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ትምህርት",
+    "transliterations": ["timhirt", "təmhərt"],
+    "english": ["education", "lesson"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ልጅ",
+    "transliterations": ["lij", "ləǧ"],
+    "english": ["child"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "እናት",
+    "transliterations": ["enat", "ənnat"],
+    "english": ["mother"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "አባት",
+    "transliterations": ["abat", "abbat"],
+    "english": ["father"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ቡና",
+    "transliterations": ["buna"],
+    "english": ["coffee"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ዳቦ",
+    "transliterations": ["dabo"],
+    "english": ["bread"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ፀሐይ",
+    "transliterations": ["tsehay", "ṣäḥay"],
+    "english": ["sun"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ሰማይ",
+    "transliterations": ["semay", "sämay"],
+    "english": ["sky"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ሰው",
+    "transliterations": ["sew", "säw"],
+    "english": ["person", "human"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "ሥራ",
+    "transliterations": ["sira", "səra"],
+    "english": ["work", "job"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "መሄድ",
+    "transliterations": ["mehed", "mähed"],
+    "english": ["to go"],
+    "partOfSpeech": "verb"
+  },
+  {
+    "amharic": "ጥሩ",
+    "transliterations": ["tiru", "ṭəru"],
+    "english": ["good"],
+    "partOfSpeech": "adjective"
+  },
+  {
+    "amharic": "አመሰግናለሁ",
+    "transliterations": ["ameseginalehu", "amäsäggənallähu"],
+    "english": ["thank you"],
+    "partOfSpeech": "interjection"
+  }
+]

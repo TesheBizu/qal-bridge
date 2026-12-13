@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react-native';
+import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import TabLayout from '@/app/(tabs)/_layout';
@@ -8,7 +9,18 @@ import HistoryScreen from '@/app/(tabs)/history';
 import SearchScreen from '@/app/(tabs)/index';
 import SettingsScreen from '@/app/(tabs)/settings';
 
+import { TestDictionaryProvider } from './helpers/dictionary';
+
+function RootLayout() {
+  return (
+    <TestDictionaryProvider>
+      <Slot />
+    </TestDictionaryProvider>
+  );
+}
+
 const routes = {
+  _layout: RootLayout,
   '(tabs)/_layout': TabLayout,
   '(tabs)/index': SearchScreen,
   '(tabs)/favorites': FavoritesScreen,
