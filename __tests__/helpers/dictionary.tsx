@@ -1,23 +1,38 @@
 import { useState, type ReactNode } from 'react';
 
 import { DictionaryContext, type Dictionary } from '@/dictionary/context';
-import { buildDictionary, type SourceWord } from '@/dictionary/schema';
+import { buildDictionary, type Source, type SourceWord } from '@/dictionary/schema';
 import type { ReadableDatabase, SearchMode } from '@/dictionary/search';
 
-import sampleWords from '../../data/sample-words.json';
+import sampleWords from '../fixtures/sample-words.json';
 
 // Jest's module resolver does not know `node:sqlite` yet, so ask Node directly.
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
 
 type BindValue = string | number | null;
 
+const TEST_SOURCE: Source = {
+  id: 'test',
+  name: 'Test fixtures',
+  url: 'https://example.com',
+  license: 'CC0',
+  licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+};
+
+export const sampleSourceWords: SourceWord[] = sampleWords.map((word) => ({
+  ...word,
+  source: TEST_SOURCE.id,
+}));
+
 /**
  * Builds the real dictionary schema in memory with Node's built-in SQLite
  * (which includes FTS5) and wraps it in the async API expo-sqlite exposes.
  */
-export function createTestDatabase(words: readonly SourceWord[] = sampleWords): ReadableDatabase {
+export function createTestDatabase(
+  words: readonly SourceWord[] = sampleSourceWords,
+): ReadableDatabase {
   const db = new DatabaseSync(':memory:');
-  buildDictionary(db, words);
+  buildDictionary(db, words, [TEST_SOURCE]);
   db.exec('PRAGMA query_only = ON');
   return {
     async getAllAsync<T>(source: string, params: BindValue[]) {

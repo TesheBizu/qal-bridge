@@ -42,3 +42,6 @@ example
 /ios
 /android
 coverage/
+
+# dictionary data downloads (npm run build:dictionary)
+.cache/

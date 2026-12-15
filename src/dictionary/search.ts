@@ -29,10 +29,18 @@ const MAX_CHAR = '\u{10FFFF}';
 
 const ENTRY_COLUMNS = `e.id, e.amharic, e.transliteration, e.english, e.part_of_speech AS partOfSpeech`;
 
-/** Exact headword matches first, whichever script was typed. */
-const EXACT_MATCH_ORDER = `(e.amharic_key = ?1
-  OR instr(' ' || e.latin_key || ' ', ' ' || ?1 || ' ') > 0
-  OR instr(' ' || e.english_key || ' ', ' ' || ?1 || ' ') > 0) DESC`;
+/**
+ * Ranks whole-headword matches first (the query is the word, one of its
+ * spellings, or one of its meanings), then entries containing the query as a
+ * whole word, then prefix-only matches.
+ */
+const EXACT_MATCH_ORDER = `CASE
+    WHEN instr('|' || e.headwords || '|', '|' || ?1 || '|') > 0 THEN 0
+    WHEN instr(' ' || e.latin_key || ' ', ' ' || ?1 || ' ') > 0
+      OR instr(' ' || e.english_key || ' ', ' ' || ?1 || ' ') > 0
+      OR instr(' ' || e.amharic_key || ' ', ' ' || ?1 || ' ') > 0 THEN 1
+    ELSE 2
+  END`;
 
 /** Whether this SQLite build includes FTS5. */
 export async function detectSearchMode(db: ReadableDatabase): Promise<SearchMode> {

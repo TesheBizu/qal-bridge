@@ -1,34 +1,82 @@
 /**
- * Builds assets/db/dictionary.db from data/sample-words.json.
+ * Builds assets/db/dictionary.db from open data.
  *
- *   npm run build:dictionary
+ *   npm run build:dictionary              # uses cached downloads when present
+ *   npm run build:dictionary -- --refresh # downloads the latest data first
  *
- * Needs Node 22.18 or later (built-in SQLite with FTS5, and TypeScript type
- * stripping). The phase 3 data pipeline replaces the sample word list.
+ * Steps: download (cached in .cache/dictionary-data) → parse Wiktionary →
+ * merge with data/curated-words.json → add SMOL example sentences → write the
+ * SQLite file. Needs Node 22.18 or later (built-in SQLite with FTS5, and
+ * TypeScript type stripping). Bump DICTIONARY_VERSION in
+ * src/dictionary/version.ts whenever the output changes.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { buildDictionary, type SourceWord } from '../src/dictionary/schema.ts';
+import { DICTIONARY_VERSION } from '../src/dictionary/version.ts';
+import { fetchSource, readLock, writeLock } from './pipeline/download.ts';
+import { mergeWords } from './pipeline/merge.ts';
+import { addSmolExamples, type SmolPair } from './pipeline/smol.ts';
+import { CURATED, DATA_SOURCES, SMOL, WIKTIONARY } from './pipeline/sources.ts';
+import { fromWiktextract, parseJsonLines, type WiktextractEntry } from './pipeline/wiktextract.ts';
+
+/** Warn when the bundled database grows past this, since it ships in every install. */
+const SIZE_BUDGET_BYTES = 5 * 1024 * 1024;
 
 const root = join(import.meta.dirname, '..');
-const source = join(root, 'data', 'sample-words.json');
+const cacheDir = join(root, '.cache', 'dictionary-data');
+const lockPath = join(root, 'data', 'sources.lock.json');
+const curatedPath = join(root, 'data', 'curated-words.json');
 const target = join(root, 'assets', 'db', 'dictionary.db');
+const refresh = process.argv.includes('--refresh');
 
-const words = JSON.parse(readFileSync(source, 'utf8')) as SourceWord[];
+const lock = readLock(lockPath);
+
+const wiktionaryText = await fetchSource(WIKTIONARY.downloads[0], cacheDir, lock, refresh);
+const wiktionaryEntries = parseJsonLines<WiktextractEntry>(wiktionaryText);
+const wiktionaryWords = wiktionaryEntries
+  .map((entry) => fromWiktextract(entry, WIKTIONARY.id))
+  .filter((word): word is SourceWord => word !== null);
+
+const curated = (JSON.parse(readFileSync(curatedPath, 'utf8')) as Omit<SourceWord, 'source'>[]).map(
+  (word) => ({ ...word, source: CURATED.id }),
+);
+
+const smolPairs = parseJsonLines<SmolPair>(
+  await fetchSource(SMOL.downloads[0], cacheDir, lock, refresh),
+);
+
+const merged = mergeWords(wiktionaryWords, curated);
+const words = addSmolExamples(merged, smolPairs, SMOL.id);
 
 mkdirSync(dirname(target), { recursive: true });
 if (existsSync(target)) rmSync(target);
-
 const db = new DatabaseSync(target);
 try {
   // One file, no -wal/-shm side files, so the asset copies cleanly.
   db.exec('PRAGMA journal_mode = DELETE');
-  buildDictionary(db, words);
+  buildDictionary(db, words, DATA_SOURCES);
   db.exec('VACUUM');
 } finally {
   db.close();
 }
+writeLock(lockPath, lock);
 
-console.log(`Wrote ${words.length} entries to ${target}`);
+const examples = words.reduce((count, word) => count + (word.examples?.length ?? 0), 0);
+const bytes = statSync(target).size;
+console.log(
+  [
+    `Wiktionary: ${wiktionaryEntries.length} entries read, ${wiktionaryWords.length} kept`,
+    `Curated: ${curated.length} words`,
+    `Dictionary v${DICTIONARY_VERSION}: ${words.length} entries, ${examples} examples`,
+    `Wrote ${target} (${(bytes / 1024).toFixed(0)} KB)`,
+  ].join('\n'),
+);
+if (bytes > SIZE_BUDGET_BYTES) {
+  console.warn(
+    `Warning: dictionary.db is over the ${SIZE_BUDGET_BYTES / 1024 / 1024} MB budget. ` +
+      'Check what grew before shipping it.',
+  );
+}

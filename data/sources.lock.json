@@ -1,0 +1,14 @@
+{
+  "kaikki-amharic.jsonl": {
+    "url": "https://kaikki.org/dictionary/Amharic/kaikki.org-dictionary-Amharic.jsonl",
+    "sha256": "0164e24e0bd466c5bf77de7a9d7abfc829abcfdfc50400b453c803368cded302",
+    "bytes": 4911136,
+    "retrieved": "2026-12-13"
+  },
+  "smolsent-en-am.jsonl": {
+    "url": "https://huggingface.co/datasets/google/smol/resolve/main/smolsent/en_am.jsonl",
+    "sha256": "065bb2b72973febcac5c4d040e8da997227cf52bc3dd09e9ee08c0c7c8e112e6",
+    "bytes": 404841,
+    "retrieved": "2026-12-13"
+  }
+}

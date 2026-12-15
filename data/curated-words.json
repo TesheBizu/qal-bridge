@@ -1,0 +1,14 @@
+[
+  {
+    "amharic": "ሰላምታ",
+    "transliterations": ["sälamta"],
+    "english": ["greeting", "regards"],
+    "partOfSpeech": "noun"
+  },
+  {
+    "amharic": "አመሰግናለሁ",
+    "transliterations": ["ʾämäsäggənallähu"],
+    "english": ["thank you"],
+    "partOfSpeech": "interjection"
+  }
+]
