@@ -27,5 +27,15 @@ describe('color contrast (WCAG AA)', () => {
     expect(contrastRatio(c.textMuted, c.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(c.primary, c.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.primary, c.surfaceMuted)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.textMuted, c.surfaceMuted)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['light', 'dark'] as const)('%s header and gold panel are readable', (scheme) => {
+    const c = colors[scheme];
+    expect(contrastRatio(c.onHero, c.hero)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.onHero, c.heroRaised)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.onHeroMuted, c.hero)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.onHighlight, c.highlight)).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -1,24 +1,19 @@
-import { Link, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
-import { ThemedText } from '@/components/themed-text';
 
 export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Not found' }} />
-      <Screen title="Not found">
+      <Screen title="Not found" amharic="አልተገኘም">
         <EmptyState
-          icon="help-circle-outline"
-          title="This page doesn't exist"
-          message="Try searching for a word instead."
+          letters={['የ', 'ለ', 'ም']}
+          title="This page doesn’t exist"
+          message="Look up a word instead."
+          action={{ label: 'Go to search', href: '/' }}
         />
-        <Link href="/">
-          <ThemedText color="primary" weight="semibold">
-            Go to search
-          </ThemedText>
-        </Link>
       </Screen>
     </>
   );

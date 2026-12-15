@@ -3,11 +3,12 @@ import { Screen } from '@/components/screen';
 
 export default function HistoryScreen() {
   return (
-    <Screen title="History" subtitle="ታሪክ">
+    <Screen title="History" amharic="ታሪክ">
       <EmptyState
-        icon="time-outline"
+        letters={['ታ', 'ሪ', 'ክ']}
         title="No searches yet"
-        message="Words you look up will show up here."
+        message="Words you look up will be listed here, newest first."
+        action={{ label: 'Find a word', href: '/' }}
       />
     </Screen>
   );

@@ -3,11 +3,12 @@ import { Screen } from '@/components/screen';
 
 export default function CardsScreen() {
   return (
-    <Screen title="Cards" subtitle="ካርዶች">
+    <Screen title="Cards" amharic="ካርዶች">
       <EmptyState
-        icon="albums-outline"
+        letters={['ካ', 'ር', 'ድ']}
         title="No flashcards yet"
-        message="Flashcards are made from your favorite words."
+        message="Practice cards will be made from your favorite words."
+        action={{ label: 'Find a word', href: '/' }}
       />
     </Screen>
   );

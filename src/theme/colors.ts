@@ -1,20 +1,19 @@
 /**
  * Qal Bridge palette.
  *
- * Green carries the brand and interactive elements, gold is a highlight
- * (word of the day, favorites), and "paper" is the warm page background.
- * Gold is never used for body text on paper because the contrast is too low.
+ * Deep green fills the header of every screen and carries the brand. The
+ * page itself is cotton white, like a habesha kemis, and gold is the woven
+ * border: it marks the word of the day and the selected state, never body
+ * text on white, where its contrast is too low.
  */
 export const palette = {
-  green: '#1B5E3F',
+  forest: '#0E4632',
+  green: '#14573C',
   greenLight: '#7FD1A6',
-  gold: '#E0A526',
-  goldLight: '#F0BE55',
-  paper: '#FAF7F0',
-  ink: '#1C2420',
-  night: '#0F1512',
-  nightSurface: '#18211C',
-  parchment: '#ECE8DF',
+  gold: '#F2B632',
+  goldLight: '#FFD67A',
+  ink: '#14211B',
+  night: '#0B120F',
   white: '#FFFFFF',
 } as const;
 
@@ -23,45 +22,66 @@ export type ColorScheme = 'light' | 'dark';
 export type ThemeColors = {
   /** Page background. */
   background: string;
-  /** Cards, inputs, the tab bar. */
+  /** Inputs, grouped lists, the tab bar. */
   surface: string;
   /** Pressed or selected surfaces. */
   surfaceMuted: string;
   border: string;
   text: string;
   textMuted: string;
-  /** Brand color for buttons, links, the active tab. */
+  /** Brand color for headwords, buttons, links, the active tab. */
   primary: string;
   /** Text and icons placed on top of `primary`. */
   onPrimary: string;
-  /** Highlight color for stars, badges and the word of the day. */
+  /** The full-width header field. */
+  hero: string;
+  /** The large letter and controls set into the header. */
+  heroRaised: string;
+  onHero: string;
+  onHeroMuted: string;
+  /** Gold of the woven border and small marks. */
   accent: string;
+  /** Solid field behind the word of the day. */
+  highlight: string;
+  onHighlight: string;
   danger: string;
 };
 
 export const colors: Record<ColorScheme, ThemeColors> = {
   light: {
-    background: palette.paper,
+    background: palette.white,
     surface: palette.white,
-    surfaceMuted: '#F0EBE0',
-    border: '#E2DCCD',
+    surfaceMuted: '#F1F4EF',
+    border: '#DFE5DF',
     text: palette.ink,
-    textMuted: '#5B6660',
+    textMuted: '#55635B',
     primary: palette.green,
     onPrimary: palette.white,
+    hero: palette.forest,
+    heroRaised: '#1A5740',
+    onHero: palette.white,
+    onHeroMuted: '#BFD8CB',
     accent: palette.gold,
+    highlight: palette.gold,
+    onHighlight: '#1D1703',
     danger: '#B3261E',
   },
   dark: {
     background: palette.night,
-    surface: palette.nightSurface,
-    surfaceMuted: '#212C26',
-    border: '#2A352F',
-    text: palette.parchment,
-    textMuted: '#A3ABA6',
+    surface: '#141D19',
+    surfaceMuted: '#1D2823',
+    border: '#26332D',
+    text: '#EEF2EE',
+    textMuted: '#A0AEA6',
     primary: palette.greenLight,
     onPrimary: palette.night,
-    accent: palette.goldLight,
+    hero: '#0F3325',
+    heroRaised: '#1A4634',
+    onHero: palette.white,
+    onHeroMuted: '#A9CBBA',
+    accent: palette.gold,
+    highlight: '#3B2E0C',
+    onHighlight: palette.goldLight,
     danger: '#F2B8B5',
   },
 };

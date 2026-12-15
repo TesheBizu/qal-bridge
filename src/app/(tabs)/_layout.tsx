@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { fontFamily, useTheme } from '@/theme';
+import { fontFamily, useTheme, wideBreakpoint } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -18,22 +19,41 @@ const tabs: { name: string; title: string; icon: IconName; activeIcon: IconName 
 export default function TabLayout() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  const wide = useWindowDimensions().width >= wideBreakpoint;
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        // The keyboard needs the room more than the tabs do.
+        tabBarHideOnKeyboard: true,
+        tabBarAllowFontScaling: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          // Room for the icon and a full line of label text, plus the home indicator.
-          height: 60 + insets.bottom,
-          paddingTop: spacing.xs,
-          paddingBottom: spacing.xs + insets.bottom,
+        tabBarActiveBackgroundColor: wide ? colors.surfaceMuted : undefined,
+        tabBarPosition: wide ? 'left' : 'bottom',
+        tabBarLabelPosition: wide ? 'beside-icon' : 'below-icon',
+        tabBarStyle: wide
+          ? {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              width: 220,
+              paddingTop: spacing.xl,
+              paddingHorizontal: spacing.sm,
+            }
+          : {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.border,
+              // Room for the icon and a full line of label text, plus the home indicator.
+              height: 68 + insets.bottom,
+              paddingTop: spacing.xs,
+              paddingBottom: spacing.xs + insets.bottom,
+            },
+        tabBarLabelStyle: {
+          fontFamily: fontFamily.latin.medium,
+          fontSize: wide ? 15 : 12,
+          lineHeight: wide ? 20 : 16,
         },
-        tabBarLabelStyle: { fontFamily: fontFamily.latin.medium, fontSize: 12, lineHeight: 16 },
       }}>
       {tabs.map(({ name, title, icon, activeIcon }) => (
         <Tabs.Screen

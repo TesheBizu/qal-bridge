@@ -10,8 +10,10 @@ import {
   NotoSansEthiopic_600SemiBold,
   NotoSansEthiopic_700Bold,
 } from '@expo-google-fonts/noto-sans-ethiopic';
+import { NotoSerifEthiopic_600SemiBold } from '@expo-google-fonts/noto-serif-ethiopic';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import Head from 'expo-router/head';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -32,14 +34,20 @@ export default function RootLayout() {
     NotoSansEthiopic_500Medium,
     NotoSansEthiopic_600SemiBold,
     NotoSansEthiopic_700Bold,
+    NotoSerifEthiopic_600SemiBold,
   });
   const ready = fontsLoaded || fontError !== null;
 
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+  // Also part of the static web page, before anything has loaded.
+  const head = (
+    <Head>
+      <title>Qal Bridge: Amharic and English dictionary</title>
+      {/* Colors the phone browser's address bar to match the header. */}
+      <meta name="theme-color" content={theme.colors.hero} />
+    </Head>
+  );
 
-  if (!ready) return null;
+  if (!ready) return head;
 
   const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -56,10 +64,21 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={navigationTheme}>
-      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      {head}
+      {/* Every screen opens on the green header, in both themes. */}
+      <StatusBar style="light" />
       <DictionaryProvider>
+        <HideSplash />
         <Stack screenOptions={{ headerShown: false }} />
       </DictionaryProvider>
     </ThemeProvider>
   );
+}
+
+/** Rendered once the dictionary is open, so the splash never gives way to a blank screen. */
+function HideSplash() {
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+  return null;
 }

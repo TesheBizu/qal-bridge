@@ -14,8 +14,15 @@ export const radius = {
   sm: 8,
   md: 12,
   lg: 16,
+  xl: 24,
   pill: 999,
 } as const;
 
 /** Keeps content readable on wide web screens. */
-export const maxContentWidth = 720;
+export const maxContentWidth = 760;
+
+/** From this window width, the tabs move to a sidebar. */
+export const wideBreakpoint = 900;
+
+/** Smallest comfortable touch target. */
+export const touchTarget = 48;

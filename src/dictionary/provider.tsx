@@ -1,6 +1,8 @@
 import { SQLiteProvider, useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { RetryBoundary } from '@/components/retry-boundary';
+
 import { DictionaryContext, type Dictionary } from './context';
 import { detectSearchMode } from './search';
 import { DICTIONARY_VERSION } from './version';
@@ -37,11 +39,13 @@ function DictionaryReady({ children }: { children: ReactNode }) {
  */
 export function DictionaryProvider({ children }: { children: ReactNode }) {
   return (
-    <SQLiteProvider
-      databaseName={`dictionary-v${DICTIONARY_VERSION}.db`}
-      assetSource={{ assetId: dictionaryAsset }}
-      onInit={makeReadOnly}>
-      <DictionaryReady>{children}</DictionaryReady>
-    </SQLiteProvider>
+    <RetryBoundary>
+      <SQLiteProvider
+        databaseName={`dictionary-v${DICTIONARY_VERSION}.db`}
+        assetSource={{ assetId: dictionaryAsset }}
+        onInit={makeReadOnly}>
+        <DictionaryReady>{children}</DictionaryReady>
+      </SQLiteProvider>
+    </RetryBoundary>
   );
 }

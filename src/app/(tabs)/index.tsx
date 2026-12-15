@@ -1,105 +1,122 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { BackHandler, Keyboard, View } from 'react-native';
 
+import { DirectionPicker } from '@/components/direction-picker';
 import { EntryRow } from '@/components/entry-row';
 import { Screen } from '@/components/screen';
+import { SearchField } from '@/components/search-field';
 import { ThemedText } from '@/components/themed-text';
-import { useDictionary, useSearch } from '@/dictionary';
-import { fontFamily, hasEthiopic, useTheme } from '@/theme';
+import { WordGroups } from '@/components/word-groups';
+import { WordOfTheDay } from '@/components/word-of-the-day';
+import { useSearch, type Direction, type Entry } from '@/dictionary';
+import { useTheme } from '@/theme';
 
 export default function SearchScreen() {
-  const { colors, spacing, radius } = useTheme();
-  const { mode } = useDictionary();
   const [query, setQuery] = useState('');
-  const { results, resultsFor, error } = useSearch(query);
+  const [direction, setDirection] = useState<Direction>('both');
   const searching = query.trim().length > 0;
-  const settled = resultsFor === query;
-  const inputScript = hasEthiopic(query) ? 'ethiopic' : 'latin';
+
+  // Android's Back button closes the results first, and only then the app.
+  useFocusEffect(
+    useCallback(() => {
+      if (!searching) return;
+      const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+        Keyboard.dismiss();
+        setQuery('');
+        return true;
+      });
+      return () => listener.remove();
+    }, [searching]),
+  );
+
+  // A tapped word is Amharic, whatever direction was set before.
+  const lookUp = (amharic: string) => {
+    setDirection('both');
+    setQuery(amharic);
+  };
 
   return (
-    <Screen title="Qal Bridge" subtitle="ቃል · Amharic ⇄ English dictionary">
-      <View
-        style={[
-          styles.searchBox,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            borderRadius: radius.lg,
-            paddingHorizontal: spacing.lg,
-            gap: spacing.sm,
-          },
-        ]}>
-        <Ionicons name="search" size={20} color={colors.textMuted} />
-        <TextInput
-          accessibilityLabel="Search words"
-          placeholder="Search in English or አማርኛ"
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          value={query}
-          onChangeText={setQuery}
-          style={[
-            styles.input,
-            { color: colors.text, fontFamily: fontFamily[inputScript].regular },
-          ]}
-        />
-      </View>
-
+    <Screen
+      title="Qal Bridge"
+      amharic="ቃል ድልድይ"
+      compact={searching}
+      scrollKey={`${direction}:${query}`}
+      header={
+        <>
+          <SearchField value={query} onChangeText={setQuery} />
+          <DirectionPicker value={direction} onChange={setDirection} />
+        </>
+      }>
       {searching ? (
-        <View style={{ gap: spacing.sm }} accessibilityLabel="Search results">
-          {results.map((entry) => (
-            <EntryRow key={entry.id} entry={entry} />
-          ))}
-          {error ? (
-            <ThemedText color="danger" style={styles.center}>
-              Search failed: {error.message}
-            </ThemedText>
-          ) : settled && results.length === 0 ? (
-            <ThemedText color="textMuted" style={styles.center}>
-              No matches for “{query.trim()}”
-            </ThemedText>
-          ) : null}
-        </View>
+        <Results query={query} direction={direction} />
       ) : (
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.xl },
-          ]}>
-          <ThemedText variant="caption" color="textMuted" weight="semibold">
-            WORD OF THE DAY
-          </ThemedText>
-          <ThemedText variant="headword" color="primary">
-            ድልድይ
-          </ThemedText>
-          <ThemedText variant="label" color="textMuted">
-            dəldəy · noun
-          </ThemedText>
-          <ThemedText>bridge</ThemedText>
-          <View
-            style={[
-              styles.accentBar,
-              { backgroundColor: colors.accent, borderRadius: radius.pill },
-            ]}
-          />
-        </View>
+        <>
+          <WordOfTheDay onSelect={lookUp} />
+          <WordGroups onSelect={lookUp} />
+        </>
       )}
-
-      {__DEV__ ? (
-        <ThemedText variant="caption" color="textMuted" style={styles.center}>
-          Offline search · {mode === 'fts' ? 'FTS5 full-text index' : 'prefix index (no FTS5)'}
-        </ThemedText>
-      ) : null}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  searchBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, minHeight: 52 },
-  input: { flex: 1, fontSize: 16, paddingVertical: 12 },
-  card: { gap: 4 },
-  accentBar: { width: 40, height: 4, marginTop: 12 },
-  center: { textAlign: 'center' },
-});
+function Results({ query, direction }: { query: string; direction: Direction }) {
+  const { spacing } = useTheme();
+  const { matches, similar, resultsFor, complete, error } = useSearch(query, direction);
+  const settled = complete && resultsFor === query;
+
+  if (error) {
+    return (
+      <Message
+        title="Search stopped working"
+        message={`Close the app and open it again. Details: ${error.message}`}
+      />
+    );
+  }
+  if (settled && matches.length === 0 && similar.length === 0) {
+    return (
+      <Message
+        title={`No matches for “${query.trim()}”`}
+        message={
+          direction === 'both'
+            ? 'Check the spelling, or try a shorter part of the word.'
+            : 'Check the spelling, or choose Both to search the two languages.'
+        }
+      />
+    );
+  }
+  return (
+    <View accessibilityLabel="Search results" style={{ gap: spacing.lg }}>
+      <EntryList entries={matches} query={query} />
+      {similar.length > 0 ? (
+        <View style={{ paddingTop: spacing.lg }}>
+          <ThemedText variant="title" accessibilityRole="header">
+            {matches.length > 0 ? 'Similar words' : 'Did you mean'}
+          </ThemedText>
+          <EntryList entries={similar} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function EntryList({ entries, query }: { entries: Entry[]; query?: string }) {
+  if (entries.length === 0) return null;
+  return (
+    <View>
+      {entries.map((entry, index) => (
+        <EntryRow key={entry.id} entry={entry} query={query} divided={index > 0} />
+      ))}
+    </View>
+  );
+}
+
+function Message({ title, message }: { title: string; message: string }) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing.sm, paddingTop: spacing.lg }}>
+      <ThemedText variant="title">{title}</ThemedText>
+      <ThemedText color="textMuted">{message}</ThemedText>
+    </View>
+  );
+}

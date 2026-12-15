@@ -1,7 +1,7 @@
 import { Text, type TextProps } from 'react-native';
 
 import {
-  fontFamily,
+  fontFor,
   hasEthiopic,
   lineHeightFor,
   textVariants,
@@ -32,7 +32,7 @@ function detectScript(children: TextProps['children']): Script {
 
 /**
  * Text in the app's type scale. Amharic strings automatically switch to
- * Noto Sans Ethiopic with a taller line height.
+ * Noto Sans Ethiopic (or the headword serif) with a taller line height.
  */
 export function ThemedText({
   variant = 'body',
@@ -45,14 +45,16 @@ export function ThemedText({
 }: ThemedTextProps) {
   const { colors } = useTheme();
   const resolvedScript = script ?? detectScript(children);
-  const { fontSize, letterSpacing, weight: variantWeight } = textVariants[variant];
+  const { fontSize, letterSpacing } = textVariants[variant];
 
   return (
     <Text
+      // Large display text has little to gain from growing further, and would not fit.
+      maxFontSizeMultiplier={textVariants[variant].maxScale}
       style={[
         {
           color: colors[color],
-          fontFamily: fontFamily[resolvedScript][weight ?? variantWeight],
+          fontFamily: fontFor(variant, resolvedScript, weight),
           fontSize,
           letterSpacing,
           lineHeight: lineHeightFor(variant, resolvedScript),

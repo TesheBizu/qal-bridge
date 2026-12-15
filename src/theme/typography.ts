@@ -20,13 +20,21 @@ export const fontFamily = {
   },
 } as const;
 
+/** Brush-like serif for Ge'ez headwords, the one expressive typeface in the app. */
+export const headwordFont = 'NotoSerifEthiopic_600SemiBold';
+
 export type Script = keyof typeof fontFamily;
 export type FontWeight = keyof (typeof fontFamily)['latin'];
 
-export type TextVariant = 'display' | 'title' | 'headword' | 'body' | 'label' | 'caption';
+export type TextVariant =
+  'display' | 'title' | 'feature' | 'headword' | 'body' | 'label' | 'caption';
 
 type VariantStyle = Pick<TextStyle, 'fontSize' | 'lineHeight' | 'letterSpacing'> & {
   weight: FontWeight;
+  /** Ge'ez text in this variant uses `headwordFont`. */
+  headword?: boolean;
+  /** Limits the device's text-size setting for text that is already large. */
+  maxScale?: number;
 };
 
 /**
@@ -34,12 +42,13 @@ type VariantStyle = Pick<TextStyle, 'fontSize' | 'lineHeight' | 'letterSpacing'>
  * a taller line height (see `lineHeightFor`).
  */
 export const textVariants: Record<TextVariant, VariantStyle> = {
-  display: { fontSize: 34, lineHeight: 42, weight: 'bold', letterSpacing: -0.5 },
-  title: { fontSize: 22, lineHeight: 30, weight: 'semibold' },
-  headword: { fontSize: 28, lineHeight: 36, weight: 'semibold' },
+  display: { fontSize: 32, lineHeight: 38, weight: 'bold', letterSpacing: -0.6, maxScale: 1.3 },
+  title: { fontSize: 20, lineHeight: 28, weight: 'semibold', letterSpacing: -0.2 },
+  feature: { fontSize: 56, lineHeight: 68, weight: 'semibold', headword: true, maxScale: 1.2 },
+  headword: { fontSize: 25, lineHeight: 32, weight: 'semibold', headword: true },
   body: { fontSize: 16, lineHeight: 24, weight: 'regular' },
   label: { fontSize: 14, lineHeight: 20, weight: 'medium' },
-  caption: { fontSize: 12, lineHeight: 16, weight: 'regular' },
+  caption: { fontSize: 13, lineHeight: 18, weight: 'regular' },
 };
 
 const ETHIOPIC_LINE_HEIGHT_SCALE = 1.15;
@@ -47,6 +56,11 @@ const ETHIOPIC_LINE_HEIGHT_SCALE = 1.15;
 export function lineHeightFor(variant: TextVariant, script: Script): number {
   const base = textVariants[variant].lineHeight ?? 0;
   return script === 'ethiopic' ? Math.round(base * ETHIOPIC_LINE_HEIGHT_SCALE) : base;
+}
+
+export function fontFor(variant: TextVariant, script: Script, weight?: FontWeight): string {
+  if (script === 'ethiopic' && textVariants[variant].headword) return headwordFont;
+  return fontFamily[script][weight ?? textVariants[variant].weight];
 }
 
 /**
