@@ -40,13 +40,18 @@ export function foldGeez(text: string): string {
 
 /** Letters used in scholarly transliteration, written the way people type them. */
 const LATIN_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
-  [/[ʼʻ'’`]/g, ''],
+  [/[ʼʻʾʿ'’`]/g, ''],
   [/ä/g, 'a'],
   [/ə/g, 'e'],
   [/š/g, 'sh'],
   [/č/g, 'ch'],
   [/ž/g, 'zh'],
   [/ñ/g, 'ny'],
+  [/ǧ/g, 'j'],
+  [/ʷ/g, 'w'],
+  // Ejectives: ቅ is written q, ጽ and ፅ ts.
+  [/ḳ/g, 'q'],
+  [/ṣ́|ṣ/g, 'ts'],
 ];
 
 /** Lowercases Latin text and strips accents and glottal-stop marks. */

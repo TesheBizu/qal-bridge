@@ -28,7 +28,12 @@ describe('foldLatin', () => {
     ['wəha', 'weha'],
     ['ṭəru', 'teru'],
     ["t'iru", 'tiru'],
-    ['ləǧ', 'leg'],
+    ['ləǧ', 'lej'],
+    ['ḳal', 'qal'],
+    ['ʾämarña', 'amarnya'],
+    ['ṣ́äḥay', 'tsahay'],
+    ['mäṣḥäf', 'matshaf'],
+    ['təʷa', 'tewa'],
     ['šay', 'shay'],
     ['čaw', 'chaw'],
   ])('folds %s to %s', (input, expected) => {
