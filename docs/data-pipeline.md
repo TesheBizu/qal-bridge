@@ -1,0 +1,102 @@
+# Phase 3: dictionary data pipeline
+
+One command builds the bundled `assets/db/dictionary.db` from open data:
+
+```bash
+npm run build:dictionary              # uses cached downloads when present
+npm run build:dictionary -- --refresh # downloads the latest data first
+```
+
+It needs Node 22.18 or later (built-in SQLite with FTS5, and running
+TypeScript directly). No Python or other tools are needed.
+
+## Steps
+
+```
+kaikki.org Amharic JSONL ─► parse (scripts/pipeline/wiktextract.ts) ─┐
+data/curated-words.json ──────────────────────────────────────────────┼─► merge ─► add SMOL examples ─► dictionary.db
+Google SMOL en→am sentences ──────────────────────────────────────────┘   (merge.ts)   (smol.ts)        (src/dictionary/schema.ts)
+```
+
+1. **Download** (`scripts/pipeline/download.ts`). Files are cached in
+   `.cache/dictionary-data/` (git-ignored). `data/sources.lock.json` records
+   the URL, SHA-256, size and date of the files the committed database was
+   built from. If a fresh download differs, the build says so and updates
+   the lock file, so the change shows up in `git diff`.
+2. **Parse Wiktionary** (`wiktextract.ts`). Each entry keeps its Ge'ez
+   headword, its romanization, one English gloss per sense, part of speech,
+   homograph number, and short example sentences (up to 120 characters, with
+   a translation). Senses marked `no-gloss`, single characters, and entries
+   without Ge'ez are skipped. 2,475 of 2,477 entries are kept.
+3. **Merge** (`merge.ts`). Duplicate entries (same spelling, part of speech
+   and homograph) are combined. `data/curated-words.json` only fills gaps:
+   it adds words the open data lacks (currently ሰላምታ and አመሰግናለሁ) and never
+   overrides Wiktionary.
+4. **Example sentences** (`smol.ts`). A SMOL sentence becomes an example for
+   a word when it contains that exact word. Each word gets at most two, the
+   shortest first, up to 160 characters. Inflected forms (ቤቶች for ቤት) don't
+   match yet.
+5. **Write** (`src/dictionary/schema.ts`). The same `buildDictionary` the
+   tests use creates the tables, folds every key with
+   `src/dictionary/normalize.ts`, and builds the FTS5 index and the `terms`
+   prefix table used on web.
+
+## Spellings and search keys
+
+Wiktionary uses scholarly romanization (sälam, ḳal, ṣ́äḥay). Search folds it
+to plain letters (salam, qal, tsahay), and the build also generates the
+spellings people actually type from the Ge'ez itself
+(`src/dictionary/transliterate.ts`): ሰላም → selam, ቃል → qal, ፀሐይ → tsehay.
+The sixth-order vowel is sometimes said and sometimes silent, so both
+spellings are stored: ሰላምታ is found by `selamta` and by `selamita`.
+
+Search ranks whole-word matches first (the typed text is the word, one of
+its spellings, or one of its meanings, stored in `entries.headwords`), then
+entries that contain it as a whole word, then prefix-only matches.
+
+## Output
+
+| What                   | Count   |
+| ---------------------- | ------- |
+| Entries                | 2,475   |
+| Example sentences      | 1,119   |
+| `dictionary.db` size   | ~1.6 MB |
+| Size budget (warns at) | 5 MB    |
+
+Entries have a stable `key` column (`ሰው|noun`, `ሰው|noun|2`) that survives
+rebuilds, for favorites and history in `user.db` later. The numeric `id` can
+change between builds.
+
+`__tests__/dictionary-data.test.ts` checks the committed file: its version
+matches `DICTIONARY_VERSION`, every entry has a meaning and a source, and
+everyday words come first in search on both the FTS5 and the prefix path.
+
+## When you rebuild
+
+1. Run `npm run build:dictionary` (add `-- --refresh` for new data).
+2. If `dictionary.db` changed, bump `DICTIONARY_VERSION` in
+   `src/dictionary/version.ts`, so installed apps copy the new file.
+3. Run `npm run check`.
+
+## Licenses and attribution
+
+| Source                                   | License      | Used for                  |
+| ---------------------------------------- | ------------ | ------------------------- |
+| English Wiktionary, Amharic entries      | CC BY-SA 4.0 | Words, meanings, examples |
+| Google SMOL (SmolSent en–am)             | CC BY 4.0    | Example sentences         |
+| `data/curated-words.json` (this project) | CC BY-SA 4.0 | Words missing above       |
+
+The `sources` table in `dictionary.db` stores each source's name, URL and
+license, and every entry and example points to its source.
+
+Because the Wiktionary content is CC BY-SA, **`dictionary.db` as a whole is
+CC BY-SA 4.0**, while the app's code stays MIT. The app has to credit
+Wiktionary and SMOL and name the license where users can see it. The About
+page planned for phase 9 is the natural place, and it can read the `sources`
+table.
+
+Not used: research-only corpora, and translations listed on English
+Wiktionary's English entries. That second one would add English→Amharic
+pairs, but it means processing the full English Wiktionary extract, several
+gigabytes. It's worth looking at again once search covers both directions
+(phase 4).

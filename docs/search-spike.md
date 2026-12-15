@@ -7,8 +7,8 @@ and English.
 ## How it works
 
 ```
-data/sample-words.json ──► scripts/build-dictionary.ts ──► assets/db/dictionary.db
-                                  (Node's built-in SQLite)          │ bundled asset
+scripts/build-dictionary.ts (see data-pipeline.md) ──► assets/db/dictionary.db
+                                                                    │ bundled asset
                                                                     ▼
              DictionaryProvider (expo-sqlite SQLiteProvider, read-only) ──► useSearch()
 ```
@@ -97,7 +97,7 @@ files, which belongs with the release phase.
 ## Trying it
 
 ```bash
-npm run build:dictionary   # rebuild assets/db/dictionary.db from data/sample-words.json
+npm run build:dictionary   # rebuild assets/db/dictionary.db (see data-pipeline.md)
 npm run android            # or: npm run web
 ```
 

@@ -14,8 +14,8 @@ connection.
   <img src="docs/screenshots/search-dark.png" alt="Search screen in dark mode" width="260" />
 </p>
 
-> **Status:** early development. Phases 1 (app foundation) and 2 (offline search spike)
-> are done; the dictionary data pipeline comes next. See the [roadmap](#roadmap).
+> **Status:** early development. Phases 1 to 3 (app foundation, offline search,
+> and a 2,475-word dictionary built from open data) are done. See the [roadmap](#roadmap).
 
 ## Features (planned)
 
@@ -29,16 +29,16 @@ connection.
 
 ## Tech stack
 
-| Area       | Choice                                                           |
-| ---------- | ---------------------------------------------------------------- |
-| App        | [Expo](https://expo.dev) SDK 58, React Native, TypeScript        |
-| Navigation | Expo Router (file-based routes in `src/app`)                     |
-| Data       | expo-sqlite with FTS5 full-text search (from phase 2)            |
-| State      | Zustand (from phase 6)                                           |
-| Fonts      | Inter (Latin) and Noto Sans Ethiopic (Ge'ez)                     |
-| Quality    | ESLint, Prettier, Jest, React Native Testing Library             |
-| CI         | GitHub Actions: lint, typecheck, format, tests, web build        |
-| Data build | Python pipeline from Wiktionary and other open sources (phase 3) |
+| Area       | Choice                                                                           |
+| ---------- | -------------------------------------------------------------------------------- |
+| App        | [Expo](https://expo.dev) SDK 58, React Native, TypeScript                        |
+| Navigation | Expo Router (file-based routes in `src/app`)                                     |
+| Data       | expo-sqlite with FTS5 full-text search (from phase 2)                            |
+| State      | Zustand (from phase 6)                                                           |
+| Fonts      | Inter (Latin) and Noto Sans Ethiopic (Ge'ez)                                     |
+| Quality    | ESLint, Prettier, Jest, React Native Testing Library                             |
+| CI         | GitHub Actions: lint, typecheck, format, tests, web build                        |
+| Data build | Node pipeline from Wiktionary and Google SMOL ([details](docs/data-pipeline.md)) |
 
 ## Getting started
 
@@ -56,17 +56,17 @@ To try it on a phone, install **Expo Go** and scan the QR code that
 
 ### Scripts
 
-| Command                    | What it does                                   |
-| -------------------------- | ---------------------------------------------- |
-| `npm start`                | Start the Expo dev server                      |
-| `npm run web`              | Open the app in a browser                      |
-| `npm run android`          | Open the app on an Android device or emulator  |
-| `npm run lint`             | Lint with ESLint                               |
-| `npm run typecheck`        | Type-check with TypeScript                     |
-| `npm run format`           | Format all files with Prettier                 |
-| `npm test`                 | Run the Jest tests                             |
-| `npm run check`            | Everything CI runs, in one command             |
-| `npm run build:dictionary` | Rebuild `assets/db/dictionary.db` from `data/` |
+| Command                    | What it does                                             |
+| -------------------------- | -------------------------------------------------------- |
+| `npm start`                | Start the Expo dev server                                |
+| `npm run web`              | Open the app in a browser                                |
+| `npm run android`          | Open the app on an Android device or emulator            |
+| `npm run lint`             | Lint with ESLint                                         |
+| `npm run typecheck`        | Type-check with TypeScript                               |
+| `npm run format`           | Format all files with Prettier                           |
+| `npm test`                 | Run the Jest tests                                       |
+| `npm run check`            | Everything CI runs, in one command                       |
+| `npm run build:dictionary` | Download open data and rebuild `assets/db/dictionary.db` |
 
 ## Project structure
 
@@ -79,8 +79,8 @@ src/
   dictionary/          SQLite search: normalization, schema, queries, provider
   theme/               Colors, typography, spacing and the useTheme hook
 __tests__/             Screen and navigation tests
-data/                  Source word lists for the dictionary build
-scripts/               build-dictionary.ts: builds assets/db/dictionary.db
+data/                  Curated words and the source lock file for the dictionary build
+scripts/               build-dictionary.ts and pipeline/: build assets/db/dictionary.db
 .github/workflows/     CI
 ```
 
@@ -101,7 +101,7 @@ in both themes.
 
 - [x] **1. Setup:** Expo + TypeScript, Expo Router, theme, tabs, CI
 - [x] **2. Search spike:** SQLite full-text search offline on Android and web ([notes](docs/search-spike.md))
-- [ ] **3. Data pipeline:** Python scripts that build `dictionary.db` from open data
+- [x] **3. Data pipeline:** scripts that build `dictionary.db` from open data ([notes](docs/data-pipeline.md))
 - [ ] **4. Core search:** both directions, Ge'ez and Latin input, typo tolerance
 - [ ] **5. Word details:** meanings, part of speech, examples, related words
 - [ ] **6. Favorites and history:** stored on the device in `user.db`
@@ -110,9 +110,17 @@ in both themes.
 - [ ] **9. Polish:** theme switch, app icon, splash screen, accessibility, About page
 - [ ] **10. Release:** Android APK, web demo on GitHub Pages
 
+## Dictionary data
+
+The words come from the Amharic entries of
+[English Wiktionary](https://en.wiktionary.org/wiki/Category:Amharic_language)
+(via [kaikki.org](https://kaikki.org/dictionary/Amharic/), CC BY-SA 4.0), and
+example sentences from [Google SMOL](https://huggingface.co/datasets/google/smol)
+(CC BY 4.0). The generated `assets/db/dictionary.db` is therefore licensed
+**CC BY-SA 4.0**. See [docs/data-pipeline.md](docs/data-pipeline.md).
+
 ## License
 
-The app's code is released under the [MIT License](LICENSE). Dictionary
-data, added in phase 3, comes from open sources such as Wiktionary and is
-licensed separately under its own terms (CC BY-SA 4.0); the data sources
-will be credited in the app and in this README.
+The app's code is released under the [MIT License](LICENSE). The dictionary
+data in `assets/db/dictionary.db` is licensed separately under CC BY-SA 4.0
+(see [Dictionary data](#dictionary-data)).
