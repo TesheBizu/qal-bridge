@@ -42,7 +42,7 @@ export function foldGeez(text: string): string {
 const LATIN_REPLACEMENTS: readonly (readonly [RegExp, string])[] = [
   [/[ʼʻʾʿ'’`]/g, ''],
   [/ä/g, 'a'],
-  [/ə/g, 'e'],
+  [/[ə\u01DD]/g, 'e'],
   [/š/g, 'sh'],
   [/č/g, 'ch'],
   [/ž/g, 'zh'],
@@ -78,4 +78,9 @@ export function tokenize(text: string): string[] {
 /** The space-separated search key stored in the database for one or more strings. */
 export function searchKey(...parts: readonly string[]): string {
   return [...new Set(parts.flatMap(tokenize))].join(' ');
+}
+
+/** True when the text contains a Ge'ez letter. */
+export function hasFidel(text: string): boolean {
+  return /[\u1200-\u135A]/.test(text);
 }

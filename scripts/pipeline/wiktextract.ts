@@ -43,10 +43,16 @@ export const MAX_EXAMPLE_LENGTH = 120;
 export const MAX_EXAMPLES_PER_WORD = 3;
 
 export function cleanGloss(gloss: string): string {
-  return gloss
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.;,:]+$/, '');
+  return (
+    gloss
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/[.;,:]+$/, '')
+      // "alternative form of ወምበር (wämbär)": the reader sees the Ge'ez already.
+      .replace(/([\u1200-\u139F]) \([^()“”"]*\)/g, '$1')
+      // Wiktionary mixes "To hit" and "to hit"; dictionaries use lower case.
+      .replace(/^(To|An?|The) (?=\p{Ll})/u, (article) => article.toLowerCase())
+  );
 }
 
 function unique(values: string[]): string[] {

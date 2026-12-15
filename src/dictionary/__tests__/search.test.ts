@@ -1,10 +1,20 @@
 import { createTestDatabase } from '../../../__tests__/helpers/dictionary';
-import { detectSearchMode, searchEntries, toFtsQuery, type SearchMode } from '../search';
+import {
+  detectSearchMode,
+  entriesByKey,
+  highlightParts,
+  searchDictionary,
+  searchEntries,
+  summarize,
+  toFtsQuery,
+  type Direction,
+  type SearchMode,
+} from '../search';
 
 const db = createTestDatabase();
 
-async function headwords(query: string, mode: SearchMode) {
-  return (await searchEntries(db, query, mode)).map((entry) => entry.amharic);
+async function headwords(query: string, mode: SearchMode, direction?: Direction) {
+  return (await searchEntries(db, query, { mode, direction })).map((entry) => entry.amharic);
 }
 
 describe('detectSearchMode', () => {
@@ -25,11 +35,11 @@ describe('detectSearchMode', () => {
 
 describe('toFtsQuery', () => {
   it('quotes each token as a prefix term', () => {
-    expect(toFtsQuery(['ሰላ', 'sel'])).toBe('"ሰላ"* "sel"*');
+    expect(toFtsQuery(['ሰላ', 'sel'])).toBe('{amharic_key latin_key english_key} : ("ሰላ"* "sel"*)');
   });
 
   it('escapes quotes so input cannot inject FTS5 syntax', () => {
-    expect(toFtsQuery(['a"b'])).toBe('"a""b"*');
+    expect(toFtsQuery(['a"b'])).toBe('{amharic_key latin_key english_key} : ("a""b"*)');
   });
 });
 
@@ -90,9 +100,10 @@ describe.each<SearchMode>(['fts', 'prefix'])('searchEntries (%s)', (mode) => {
   });
 
   it('returns the display fields', async () => {
-    const [entry] = await searchEntries(db, 'water', mode);
+    const [entry] = await searchEntries(db, 'water', { mode });
     expect(entry).toEqual({
       id: expect.any(Number),
+      key: 'ውሃ|noun',
       amharic: 'ውሃ',
       transliteration: 'wiha',
       english: 'water',
@@ -106,12 +117,69 @@ describe.each<SearchMode>(['fts', 'prefix'])('searchEntries (%s)', (mode) => {
     expect(await headwords('zzzz', mode)).toEqual([]);
   });
 
+  it('reads the query as the chosen language', async () => {
+    // "bet" is how ቤት sounds; "water" is only English.
+    expect(await headwords('bet', mode, 'am-en')).toContain('ቤት');
+    expect(await headwords('bet', mode, 'en-am')).not.toContain('ቤት');
+    expect(await headwords('water', mode, 'en-am')).toEqual(['ውሃ']);
+    expect(await headwords('water', mode, 'am-en')).toEqual([]);
+    expect(await headwords('ሰላም', mode, 'en-am')).toEqual([]);
+  });
+
+  it.each([
+    ['salam', 'ሰላም'],
+    ['slaam', 'ሰላም'],
+    ['ሳላም', 'ሰላም'],
+    ['watr', 'ውሃ'],
+    ['brigde', 'ድልድይ'],
+    ['thnak you', 'አመሰግናለሁ'],
+  ])('suggests close words for the typo %s', async (query, expected) => {
+    const { matches, similar } = await searchDictionary(db, query, { mode });
+    expect([...matches, ...similar][0]?.amharic).toBe(expected);
+  });
+
+  it('suggests nothing when the word is in the dictionary', async () => {
+    expect((await searchDictionary(db, 'selam', { mode })).similar).toEqual([]);
+    expect((await searchDictionary(db, 'water', { mode })).similar).toEqual([]);
+  });
+
+  it('never repeats a match as a suggestion', async () => {
+    const { matches, similar } = await searchDictionary(db, 'wate', { mode });
+    const ids = new Set(matches.map((entry) => entry.id));
+    expect(similar.some((entry) => ids.has(entry.id))).toBe(false);
+  });
+
   it('treats FTS5 operators as plain words', async () => {
     expect(await headwords('peace OR water', mode)).toEqual([]);
     expect(await headwords('NEAR(peace', mode)).toEqual([]);
   });
 
   it('respects the limit', async () => {
-    expect(await searchEntries(db, 's', mode, 2)).toHaveLength(2);
+    expect(await searchEntries(db, 's', { mode, limit: 2 })).toHaveLength(2);
+  });
+});
+
+describe('summarize', () => {
+  it('moves a hidden matching meaning to the front', () => {
+    expect(summarize(['word', 'voice', 'sound', 'vote'], ['vote'])).toBe('vote; word; voice');
+  });
+
+  it('keeps the order when the match is already visible', () => {
+    expect(summarize(['word', 'voice', 'sound', 'vote'], ['voic'])).toBe('word; voice; sound');
+  });
+});
+
+describe('entriesByKey', () => {
+  it('returns the entries in the order asked, skipping unknown keys', async () => {
+    const entries = await entriesByKey(db, ['ውሃ|noun', 'nope|noun', 'ቃል|noun']);
+    expect(entries.map((entry) => entry.amharic)).toEqual(['ውሃ', 'ቃል']);
+  });
+});
+
+describe('highlightParts', () => {
+  it('marks the words that match and keeps the text intact', () => {
+    const parts = highlightParts('a Voter, a chooser', 'vot');
+    expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(['Voter']);
+    expect(parts.map((part) => part.text).join('')).toBe('a Voter, a chooser');
   });
 });

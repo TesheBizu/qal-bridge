@@ -7,7 +7,7 @@
  * runnable by Node directly.
  */
 import { searchKey, tokenize } from './normalize.ts';
-import { popularSpellings } from './transliterate.ts';
+import { popularSpellings, readableSpelling } from './transliterate.ts';
 import { DICTIONARY_VERSION } from './version.ts';
 
 export { DICTIONARY_VERSION };
@@ -32,8 +32,9 @@ export type SourceWord = {
   /** Headword in Ge'ez script, e.g. ሰላም. */
   amharic: string;
   /**
-   * Latin spellings; the first is shown. All are searchable, together with
-   * the common spellings generated from the Ge'ez (see `transliterate.ts`).
+   * Latin spellings, scholarly ones included. The first is shown in its
+   * everyday form (sälam → selam). All are searchable, together with the
+   * common spellings generated from the Ge'ez (see `transliterate.ts`).
    */
   transliterations: string[];
   /** English meanings, one per sense, most common first. */
@@ -69,7 +70,10 @@ CREATE TABLE entries (
   -- Stable across rebuilds (unlike id), for favorites and history in user.db.
   key TEXT NOT NULL UNIQUE,
   amharic TEXT NOT NULL,
+  -- Everyday spelling, e.g. tsehay.
   transliteration TEXT NOT NULL,
+  -- Scholarly spelling as given by the source, e.g. ṣ́äḥay. May be empty.
+  romanization TEXT NOT NULL,
   -- The first few senses, for one-line search results.
   english TEXT NOT NULL,
   part_of_speech TEXT NOT NULL,
@@ -77,9 +81,13 @@ CREATE TABLE entries (
   amharic_key TEXT NOT NULL,
   latin_key TEXT NOT NULL,
   english_key TEXT NOT NULL,
-  -- "|"-separated folded forms of the whole word, each spelling and each
-  -- meaning, so search can rank a whole-word match first.
-  headwords TEXT NOT NULL
+  -- "|"-separated folded forms of the whole word (each spelling) and of each
+  -- meaning in sense order, so search can rank whole-word matches first.
+  headwords TEXT NOT NULL,
+  meanings TEXT NOT NULL,
+  -- 1 when the entry only points to another word ("alternative spelling of
+  -- ..."), so search can list the main word first.
+  is_variant INTEGER NOT NULL
 );
 
 CREATE TABLE senses (
@@ -109,12 +117,15 @@ CREATE VIRTUAL TABLE entries_fts USING fts5(
   prefix = '1 2 3'
 );
 
--- One row per searchable word, for builds of SQLite without FTS5
--- (the default web build). A range scan on the primary key does prefix search.
+-- One row per searchable word. Builds of SQLite without FTS5 (the default web
+-- build) do prefix search with a range scan on the primary key, and typo
+-- tolerance reads the vocabulary from here on every platform.
 CREATE TABLE terms (
   term TEXT NOT NULL,
+  -- 'am' Ge'ez, 'la' Latin spelling of the Amharic, 'en' English meaning.
+  kind TEXT NOT NULL,
   entry_id INTEGER NOT NULL REFERENCES entries (id),
-  PRIMARY KEY (term, entry_id)
+  PRIMARY KEY (term, kind, entry_id)
 ) WITHOUT ROWID;
 `;
 
@@ -124,11 +135,35 @@ export function glossCore(gloss: string): string {
   return core.trim() || gloss;
 }
 
+/**
+ * The meanings a gloss states outright, for whole-word ranking:
+ * "to work, labor" → "to work", "work", "labor".
+ */
+export function glossMeanings(gloss: string): string[] {
+  return glossCore(gloss)
+    .split(/[,;/]/)
+    .map((part) => part.trim())
+    .flatMap((part) => [part, part.replace(/^(to|an?|the)\s+/i, '')]);
+}
+
 /** A stable identifier for an entry, e.g. "ሰው|noun" or "ሰው|noun|2". */
 export function entryKey(word: SourceWord): string {
   const parts = [word.amharic, word.partOfSpeech];
   if (word.homograph && word.homograph > 1) parts.push(String(word.homograph));
   return parts.join('|');
+}
+
+/** True for entries like "alternative spelling of ፀሐይ" or "plural of ማን". */
+export function isVariant(word: SourceWord): boolean {
+  return /^[\p{L} -]*\b(form|spelling|plural|singular|abbreviation) of [\u1200-\u139F]/u.test(
+    word.english[0] ?? '',
+  );
+}
+
+/** Folds each text as a whole and joins the distinct results with "|". */
+function wholeForms(texts: readonly string[]): string {
+  const forms = texts.map((text) => tokenize(text).join(' ')).filter((text) => text.length > 0);
+  return [...new Set(forms)].join('|');
 }
 
 /** Creates the schema in an empty database and fills it with `words`. */
@@ -142,15 +177,18 @@ export function buildDictionary(
     'INSERT INTO sources (id, name, url, license, license_url) VALUES (?, ?, ?, ?, ?)',
   );
   const insertEntry = db.prepare(
-    `INSERT INTO entries (id, key, amharic, transliteration, english, part_of_speech, source_id,
-       amharic_key, latin_key, english_key, headwords)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO entries (id, key, amharic, transliteration, romanization, english,
+       part_of_speech, source_id, amharic_key, latin_key, english_key, headwords, meanings,
+       is_variant)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertSense = db.prepare('INSERT INTO senses (entry_id, position, gloss) VALUES (?, ?, ?)');
   const insertExample = db.prepare(
     'INSERT INTO examples (entry_id, amharic, english, source_id) VALUES (?, ?, ?, ?)',
   );
-  const insertTerm = db.prepare('INSERT OR IGNORE INTO terms (term, entry_id) VALUES (?, ?)');
+  const insertTerm = db.prepare(
+    'INSERT OR IGNORE INTO terms (term, kind, entry_id) VALUES (?, ?, ?)',
+  );
 
   db.exec('BEGIN');
   for (const source of sources) {
@@ -158,34 +196,32 @@ export function buildDictionary(
   }
   words.forEach((word, index) => {
     const id = index + 1;
-    const latin = [...word.transliterations, ...popularSpellings(word.amharic)];
+    const readable = word.transliterations.map(readableSpelling);
+    const latin = [...readable, ...word.transliterations, ...popularSpellings(word.amharic)];
     const englishCores = word.english.map(glossCore);
-    const headwords = [
-      ...new Set(
-        [word.amharic, ...latin, ...englishCores]
-          .map((text) => tokenize(text).join(' '))
-          .filter((text) => text.length > 0),
-      ),
-    ].join('|');
     insertEntry.run(
       id,
       entryKey(word),
       word.amharic,
-      word.transliterations[0] ?? latin[0] ?? '',
+      latin[0] ?? '',
+      word.transliterations[0] ?? '',
       word.english.slice(0, SUMMARY_SENSES).join('; '),
       word.partOfSpeech,
       word.source,
       searchKey(word.amharic),
       searchKey(...latin),
       searchKey(...englishCores),
-      headwords,
+      wholeForms([word.amharic, ...latin]),
+      wholeForms(word.english.flatMap(glossMeanings)),
+      isVariant(word) ? 1 : 0,
     );
     word.english.forEach((gloss, position) => insertSense.run(id, position, gloss));
     for (const example of word.examples ?? []) {
       insertExample.run(id, example.amharic, example.english, example.source);
     }
-    const terms = new Set([word.amharic, ...latin, ...englishCores].flatMap(tokenize));
-    for (const term of terms) insertTerm.run(term, id);
+    for (const term of tokenize(word.amharic)) insertTerm.run(term, 'am', id);
+    for (const term of latin.flatMap(tokenize)) insertTerm.run(term, 'la', id);
+    for (const term of englishCores.flatMap(tokenize)) insertTerm.run(term, 'en', id);
   });
   db.exec(`INSERT INTO entries_fts (entries_fts) VALUES ('rebuild')`);
   db.exec('COMMIT');

@@ -1,4 +1,4 @@
-import { popularSpellings, transliterate } from '../transliterate';
+import { popularSpellings, transliterate, readableSpelling } from '../transliterate';
 
 describe('transliterate', () => {
   it.each([
@@ -29,6 +29,23 @@ describe('transliterate', () => {
   it('turns Ge’ez punctuation into spaces and keeps other text', () => {
     expect(transliterate('ቤተ፡ክርስቲያን።')).toBe('bete kirisitiyan');
     expect(transliterate('ቡና 2')).toBe('buna 2');
+  });
+});
+
+describe('readableSpelling', () => {
+  it.each([
+    ['sälam', 'selam'],
+    ['ṣ́äḥay', 'tsehay'],
+    ['ʾabbat', 'abat'],
+    ['ʾəhət', 'ehit'],
+    ['ʾämäsäggənallähu', 'ameseginalehu'],
+    ['\u01DDnya', 'enya'],
+    ['ḳʷanḳʷa', 'qwanqwa'],
+    ['ləǧ', 'lij'],
+    ['čäräḳa', 'chereqa'],
+    ['färänsay', 'ferensay'],
+  ])('writes %s as %s', (scholarly, everyday) => {
+    expect(readableSpelling(scholarly)).toBe(everyday);
   });
 });
 

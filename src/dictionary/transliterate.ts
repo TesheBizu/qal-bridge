@@ -140,3 +140,45 @@ export function popularSpellings(text: string): string[] {
     (spelling) => spelling.length > 0,
   );
 }
+
+/**
+ * Rewrites a scholarly romanization the way people spell it day to day:
+ * sälam → selam, ṣ́äḥay → tsehay, ʾämarəñña → amarinya. Unlike
+ * `transliterate`, this knows which sixth-order vowels are silent, because
+ * the source's romanization says so.
+ */
+export function readableSpelling(romanization: string): string {
+  return (
+    romanization
+      .normalize('NFC')
+      .toLowerCase()
+      // Two look-alike letters are used for the same vowel.
+      .replace(/\u01DD/g, '\u0259')
+      .replace(/ḳ/g, 'q')
+      .replace(/ṣ/g, 'ts')
+      // Drop the remaining dots and acute accents: ṭ → t, č̣ → č, ś → s.
+      .normalize('NFD')
+      .replace(/[\u0323\u0301]/g, '')
+      .normalize('NFC')
+      // Doubled consonants are not written: ʾabbat → abat.
+      .replace(/([^aeiouäə\s])\1/g, '$1')
+      .replace(/tsts/g, 'ts')
+      // After a glottal stop or h, or at the start, ä sounds like "a" and ə like "e".
+      .replace(/(^|[\s-])ä/g, '$1a')
+      .replace(/(^|[\s-])ə/g, '$1e')
+      .replace(/[ʾʿʼʻ]ä/g, 'a')
+      .replace(/[ʾʿʼʻ]ə/g, 'e')
+      .replace(/([hḥḫ])ä/g, '$1a')
+      .replace(/[ʾʿʼʻ'’]/g, '')
+      .replace(/ä/g, 'e')
+      .replace(/ə/g, 'i')
+      .replace(/š/g, 'sh')
+      .replace(/č/g, 'ch')
+      .replace(/ž/g, 'zh')
+      .replace(/ñ/g, 'ny')
+      .replace(/ǧ/g, 'j')
+      .replace(/ʷ/g, 'w')
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+  );
+}

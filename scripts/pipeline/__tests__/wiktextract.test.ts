@@ -73,6 +73,17 @@ describe('cleanGloss', () => {
     expect(cleanGloss('  water.  ')).toBe('water');
     expect(cleanGloss('to  go;')).toBe('to go');
   });
+
+  it('starts verbs and articles in lower case, but not names', () => {
+    expect(cleanGloss('To hit')).toBe('to hit');
+    expect(cleanGloss('A member')).toBe('a member');
+    expect(cleanGloss('The Nile')).toBe('The Nile');
+    expect(cleanGloss('Ethiopia')).toBe('Ethiopia');
+  });
+
+  it('drops the romanization after a Ge’ez word', () => {
+    expect(cleanGloss('alternative spelling of ፀሐይ (ṣ́äḥay)')).toBe('alternative spelling of ፀሐይ');
+  });
 });
 
 describe('parseJsonLines', () => {

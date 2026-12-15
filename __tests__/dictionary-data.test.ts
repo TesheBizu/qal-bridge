@@ -5,7 +5,14 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { searchEntries, type ReadableDatabase, type SearchMode } from '@/dictionary/search';
+import { DAILY_WORDS, WORD_GROUPS } from '@/dictionary/featured';
+import {
+  entriesByKey,
+  searchDictionary,
+  searchEntries,
+  type ReadableDatabase,
+  type SearchMode,
+} from '@/dictionary/search';
 import { DICTIONARY_VERSION } from '@/dictionary/version';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
@@ -51,12 +58,41 @@ describe('bundled dictionary.db', () => {
   });
 
   it.each<SearchMode>(['fts', 'prefix'])('finds everyday words (%s)', async (mode) => {
-    const first = async (query: string) => (await searchEntries(readable, query, mode))[0]?.amharic;
+    const first = async (query: string) =>
+      (await searchEntries(readable, query, { mode }))[0]?.amharic;
     expect(await first('ሰላም')).toBe('ሰላም');
     expect(await first('selam')).toBe('ሰላም');
     expect(await first('qal')).toBe('ቃል');
     expect(await first('water')).toBe('ውሃ');
     expect(await first('lij')).toBe('ልጅ');
     expect(await first('ሠላም')).toBe('ሰላም');
+    expect(await first('tsehay')).toBe('ፀሐይ');
+  });
+
+  it.each([
+    ['ameseginalew', 'አመሰግናለሁ'],
+    ['amarigna', 'አማርኛ'],
+    ['wuha', 'ውሃ'],
+    ['ዉሃ', 'ውሃ'],
+    ['cofee', 'ቡና'],
+    ['beutiful', 'ቆንጆ'],
+  ])('understands the misspelling %s', async (typed, expected) => {
+    const { matches, similar } = await searchDictionary(readable, typed, { mode: 'fts' });
+    expect([...matches, ...similar][0]?.amharic).toBe(expected);
+  });
+
+  it('has every word featured on the home screen', async () => {
+    const keys = [...new Set([...DAILY_WORDS, ...WORD_GROUPS.flatMap((group) => group.keys)])];
+    const found = (await entriesByKey(readable, keys)).map((entry) => entry.key);
+    expect(keys.filter((key) => !found.includes(key))).toEqual([]);
+  });
+
+  it('shows everyday spellings, without scholarly letters', () => {
+    const odd = db
+      .prepare(
+        "SELECT transliteration FROM entries WHERE transliteration GLOB '*[^a-zA-Z0-9 .,()/?!-]*'",
+      )
+      .all() as { transliteration: string }[];
+    expect(odd.map((row) => row.transliteration)).toEqual([]);
   });
 });
