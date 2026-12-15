@@ -50,9 +50,16 @@ spellings people actually type from the Ge'ez itself
 The sixth-order vowel is sometimes said and sometimes silent, so both
 spellings are stored: ሰላምታ is found by `selamta` and by `selamita`.
 
+The app shows an everyday spelling, made from the scholarly one by
+`readableSpelling`: ṣ́äḥay → tsehay, ʾabbat → abat. The original stays in
+`entries.romanization`.
+
 Search ranks whole-word matches first (the typed text is the word, one of
-its spellings, or one of its meanings, stored in `entries.headwords`), then
-entries that contain it as a whole word, then prefix-only matches.
+its spellings, or one of its meanings, stored in `entries.headwords` and
+`entries.meanings`), then
+entries that contain it as a whole word, then prefix-only matches. Entries
+that only point to another word, such as "alternative spelling of ፀሐይ", have
+`is_variant` set and sort after the main word. See [search.md](search.md).
 
 ## Output
 
@@ -60,7 +67,7 @@ entries that contain it as a whole word, then prefix-only matches.
 | ---------------------- | ------- |
 | Entries                | 2,475   |
 | Example sentences      | 1,119   |
-| `dictionary.db` size   | ~1.6 MB |
+| `dictionary.db` size   | ~1.7 MB |
 | Size budget (warns at) | 5 MB    |
 
 Entries have a stable `key` column (`ሰው|noun`, `ሰው|noun|2`) that survives
@@ -69,7 +76,8 @@ change between builds.
 
 `__tests__/dictionary-data.test.ts` checks the committed file: its version
 matches `DICTIONARY_VERSION`, every entry has a meaning and a source, and
-everyday words come first in search on both the FTS5 and the prefix path.
+everyday words come first in search on both the FTS5 and the prefix path. It
+also checks that every word featured on the home screen exists.
 
 ## When you rebuild
 

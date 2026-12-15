@@ -54,7 +54,7 @@ expo-sqlite's config plugin has `enableFTS` on by default (set explicitly in
 app should pick the FTS5 path. The FTS5 queries themselves are tested
 against Node's SQLite (which has FTS5), but the spike has not yet been run on
 an Android phone or emulator. To check: `npm run android`, then look for
-"FTS5 full-text index" in the caption under the search results.
+"FTS5 full-text index" under "Search index" on the Settings screen.
 
 ### Web: works offline, but without FTS5 by default
 
@@ -102,7 +102,7 @@ npm run android            # or: npm run web
 ```
 
 Try `ሰላ`, `ሠላም`, `selam`, `sälam`, `qa`, `water`, `bete kris`. In development
-builds a caption under the results says which search path is active.
+builds the Settings screen says which search path is active.
 
 The data build needs Node 22.18 or later, for `node:sqlite` and running
 TypeScript directly.

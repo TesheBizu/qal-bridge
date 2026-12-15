@@ -12,10 +12,11 @@ connection.
 <p>
   <img src="docs/screenshots/search-light.png" alt="Search screen in light mode" width="260" />
   <img src="docs/screenshots/search-dark.png" alt="Search screen in dark mode" width="260" />
+  <img src="docs/screenshots/typo.png" alt="A misspelled word, with the right word suggested" width="260" />
 </p>
 
-> **Status:** early development. Phases 1 to 3 (app foundation, offline search,
-> and a 2,475-word dictionary built from open data) are done. See the [roadmap](#roadmap).
+> **Status:** early development. Phases 1 to 4 (app foundation, a 2,475-word
+> dictionary built from open data, and typo-tolerant search both ways) are done. See the [roadmap](#roadmap).
 
 ## Features (planned)
 
@@ -75,7 +76,7 @@ src/
   app/                 Routes (Expo Router). Every file is a screen.
     _layout.tsx        Root layout: fonts, splash screen, navigation theme
     (tabs)/            Bottom tabs: Search, Favorites, History, Cards, Settings
-  components/          Shared UI (Screen, ThemedText, EmptyState)
+  components/          Shared UI (Screen, SearchField, EntryRow, TibebBand, ...)
   dictionary/          SQLite search: normalization, schema, queries, provider
   theme/               Colors, typography, spacing and the useTheme hook
 __tests__/             Screen and navigation tests
@@ -86,23 +87,33 @@ scripts/               build-dictionary.ts and pipeline/: build assets/db/dictio
 
 ## Design
 
-| Token | Light     | Dark      | Use                                    |
-| ----- | --------- | --------- | -------------------------------------- |
-| Green | `#1B5E3F` | `#7FD1A6` | Brand, buttons, links, active tab      |
-| Gold  | `#E0A526` | `#F0BE55` | Highlights: word of the day, favorites |
-| Paper | `#FAF7F0` | `#0F1512` | Page background                        |
-| Ink   | `#1C2420` | `#ECE8DF` | Body text                              |
+| Token     | Light     | Dark      | Use                                   |
+| --------- | --------- | --------- | ------------------------------------- |
+| Hero      | `#0E4632` | `#0F3325` | The header of every screen            |
+| Primary   | `#14573C` | `#7FD1A6` | Headwords, buttons, links, active tab |
+| Accent    | `#F2B632` | `#F2B632` | Woven border, focused search box      |
+| Highlight | `#F2B632` | `#3B2E0C` | Word of the day                       |
+| Page      | `#FFFFFF` | `#0B120F` | Page background                       |
+| Ink       | `#14211B` | `#EEF2EE` | Body text                             |
 
-Amharic text switches to Noto Sans Ethiopic automatically and gets a
-taller line height. A test keeps every text color at WCAG AA contrast
-in both themes.
+The look borrows from habesha cotton: white cloth, with a woven border
+(_tibeb_) that closes the green header of every screen. Amharic headwords
+are set in Noto Serif Ethiopic, other Amharic text in Noto Sans Ethiopic,
+and Latin text in Inter. From 900 px wide, the tabs move to a sidebar.
+
+Phones come first: the titles scroll away while the search box stays pinned,
+the tabs hide behind the keyboard, and Android's Back button closes the
+results before it leaves the app.
+
+Amharic text switches font automatically and gets a taller line height. A
+test keeps every text color at WCAG AA contrast in both themes.
 
 ## Roadmap
 
 - [x] **1. Setup:** Expo + TypeScript, Expo Router, theme, tabs, CI
 - [x] **2. Search spike:** SQLite full-text search offline on Android and web ([notes](docs/search-spike.md))
 - [x] **3. Data pipeline:** scripts that build `dictionary.db` from open data ([notes](docs/data-pipeline.md))
-- [ ] **4. Core search:** both directions, Ge'ez and Latin input, typo tolerance
+- [x] **4. Core search:** both directions, Ge'ez and Latin input, typo tolerance ([notes](docs/search.md))
 - [ ] **5. Word details:** meanings, part of speech, examples, related words
 - [ ] **6. Favorites and history:** stored on the device in `user.db`
 - [ ] **7. Fidel keyboard:** on-screen Amharic keyboard
