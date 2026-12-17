@@ -30,7 +30,7 @@ Google SMOL en→am sentences ────────────────�
    without Ge'ez are skipped. 2,475 of 2,477 entries are kept.
 3. **Merge** (`merge.ts`). Duplicate entries (same spelling, part of speech
    and homograph) are combined. `data/curated-words.json` only fills gaps:
-   it adds words the open data lacks (currently ሰላምታ and አመሰግናለሁ) and never
+   it adds words the open data lacks (currently ሰላምታ, አመሰግናለሁ and ሄደ) and never
    overrides Wiktionary.
 4. **Example sentences** (`smol.ts`). A SMOL sentence becomes an example for
    a word when it contains that exact word. Each word gets at most two, the
@@ -61,17 +61,62 @@ entries that contain it as a whole word, then prefix-only matches. Entries
 that only point to another word, such as "alternative spelling of ፀሐይ", have
 `is_variant` set and sort after the main word. See [search.md](search.md).
 
+## English words
+
+`src/dictionary/english-words.ts` turns the meanings around into English
+words, each with its Amharic translations: "to work, labor" gives the verbs
+and nouns _work_ and _labor_. Explanations are skipped, unless an entry has
+nothing else.
+
+| Detail                         | Source                                    | Words  |
+| ------------------------------ | ----------------------------------------- | ------ |
+| Definition, example, synonyms  | WordNet 3.1 (`wordnet.ts`)                | ~3,640 |
+| American pronunciation, in IPA | CMU Pronouncing Dictionary (`cmudict.ts`) | ~3,860 |
+
+- A word gets up to three definitions. Common senses come first, and a sense
+  that shares words with the other meanings of the Amharic entry moves up.
+- Synonyms people use come before rare ones. Broader and narrower words are
+  listed as related only if the dictionary can translate them.
+- Synonyms that the dictionary cannot translate still get a page, with a
+  definition and the synonyms that have a translation. They have
+  `translated = 0`, and are left out of the word list and of practice.
+- `frequency` is how often WordNet's tagged texts use the word. It sets the
+  practice level.
+- WordNet has no pronouns, prepositions or conjunctions, so those have no
+  definition.
+
+Both licenses ask for their text to travel with the data. It is in
+`data/licenses/`, is copied into the database, and is shown in Settings.
+
+## Related words
+
+Wiktionary lists synonyms, antonyms, derived and related words by spelling.
+`src/dictionary/relations.ts` turns them into links between entries when the
+database is built, in the `relations` table:
+
+- Links to words the dictionary doesn't have are dropped.
+- Every link works both ways.
+- "Alternative spelling of ፀሐይ" links to the main word, and the main word
+  lists its other spellings.
+- A phrase is linked with the words it is built from (ምግብ ቤት with ምግብ and ቤት).
+- Entries with the same spelling link to each other.
+
+A word appears once, under the closest relation, with at most 12 per group.
+921 entries have at least one link.
+
 ## Output
 
 | What                   | Count   |
 | ---------------------- | ------- |
-| Entries                | 2,475   |
-| Example sentences      | 1,119   |
-| `dictionary.db` size   | ~1.7 MB |
+| Amharic entries        | 2,477   |
+| English words          | 4,074   |
+| Synonym pages          | 3,578   |
+| Example sentences      | 1,120   |
+| `dictionary.db` size   | ~4.2 MB |
 | Size budget (warns at) | 5 MB    |
 
 Entries have a stable `key` column (`ሰው|noun`, `ሰው|noun|2`) that survives
-rebuilds, for favorites and history in `user.db` later. The numeric `id` can
+rebuilds, for favorites and history. The numeric `id` can
 change between builds.
 
 `__tests__/dictionary-data.test.ts` checks the committed file: its version

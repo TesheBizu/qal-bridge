@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { DictionaryContext, type Dictionary } from '@/dictionary/context';
+import type { EnglishLexicon } from '@/dictionary/english-words';
 import { buildDictionary, type Source, type SourceWord } from '@/dictionary/schema';
 import type { ReadableDatabase, SearchMode } from '@/dictionary/search';
 
@@ -30,9 +31,10 @@ export const sampleSourceWords: SourceWord[] = sampleWords.map((word) => ({
  */
 export function createTestDatabase(
   words: readonly SourceWord[] = sampleSourceWords,
+  lexicon?: EnglishLexicon,
 ): ReadableDatabase {
   const db = new DatabaseSync(':memory:');
-  buildDictionary(db, words, [TEST_SOURCE]);
+  buildDictionary(db, words, [TEST_SOURCE], lexicon);
   db.exec('PRAGMA query_only = ON');
   return {
     async getAllAsync<T>(source: string, params: BindValue[]) {
@@ -48,10 +50,15 @@ export function createTestDatabase(
 export function TestDictionaryProvider({
   children,
   mode = 'fts',
+  lexicon,
 }: {
   children: ReactNode;
   mode?: SearchMode;
+  lexicon?: EnglishLexicon;
 }) {
-  const [dictionary] = useState<Dictionary>(() => ({ db: createTestDatabase(), mode }));
+  const [dictionary] = useState<Dictionary>(() => ({
+    db: createTestDatabase(undefined, lexicon),
+    mode,
+  }));
   return <DictionaryContext.Provider value={dictionary}>{children}</DictionaryContext.Provider>;
 }

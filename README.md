@@ -10,36 +10,42 @@ both directions, in Ge'ez script or Latin letters, with no internet
 connection.
 
 <p>
-  <img src="docs/screenshots/search-light.png" alt="Search screen in light mode" width="260" />
-  <img src="docs/screenshots/search-dark.png" alt="Search screen in dark mode" width="260" />
-  <img src="docs/screenshots/typo.png" alt="A misspelled word, with the right word suggested" width="260" />
+  <img src="docs/screenshots/search-light.png" alt="Search screen with the word of the day and all words from A to Z" width="260" />
+  <img src="docs/screenshots/keyboard.png" alt="Typing with the on-screen Amharic keyboard" width="260" />
+  <img src="docs/screenshots/english-word.png" alt="An English word with its translations, pronunciation and definitions" width="260" />
+  <img src="docs/screenshots/practice.png" alt="A practice question with four choices" width="260" />
+  <img src="docs/screenshots/word-dark.png" alt="An Amharic word in dark mode" width="260" />
 </p>
 
-> **Status:** early development. Phases 1 to 4 (app foundation, a 2,475-word
-> dictionary built from open data, and typo-tolerant search both ways) are done. See the [roadmap](#roadmap).
+> **Status:** early development. Search, word pages, the Amharic keyboard,
+> favorites, history, practice and themes work, on a dictionary of 2,477
+> Amharic and 4,074 English words built from open data. See the [roadmap](#roadmap).
 
 ## Features (planned)
 
 - Search both ways: Amharic → English and English → Amharic
 - Type in Ge'ez (ሰላም) or Latin transliteration (selam), with typo-tolerant matching
 - Works fully offline from a bundled SQLite database
-- Meanings, part of speech, example sentences and related words
-- Favorites, search history, word of the day and flashcards
-- On-screen fidel keyboard for devices without Amharic input
-- Light and dark themes
+- Meanings, definitions, examples, synonyms and related words
+- English pronunciation, written in IPA and read aloud by the phone
+- A less known word every day, with an optional notification that shows only the word
+- Multiple-choice practice on three levels, or with your own favorites
+- Favorites and history of opened words, kept on the device
+- On-screen fidel keyboard, no Amharic input method needed
+- Light and dark themes, automatic or chosen in Settings
 
 ## Tech stack
 
-| Area       | Choice                                                                           |
-| ---------- | -------------------------------------------------------------------------------- |
-| App        | [Expo](https://expo.dev) SDK 58, React Native, TypeScript                        |
-| Navigation | Expo Router (file-based routes in `src/app`)                                     |
-| Data       | expo-sqlite with FTS5 full-text search (from phase 2)                            |
-| State      | Zustand (from phase 6)                                                           |
-| Fonts      | Inter (Latin) and Noto Sans Ethiopic (Ge'ez)                                     |
-| Quality    | ESLint, Prettier, Jest, React Native Testing Library                             |
-| CI         | GitHub Actions: lint, typecheck, format, tests, web build                        |
-| Data build | Node pipeline from Wiktionary and Google SMOL ([details](docs/data-pipeline.md)) |
+| Area       | Choice                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------- |
+| App        | [Expo](https://expo.dev) SDK 58, React Native, TypeScript                                          |
+| Navigation | Expo Router (file-based routes in `src/app`)                                                       |
+| Data       | expo-sqlite with FTS5 full-text search (from phase 2)                                              |
+| Saved data | `localStorage` from expo-sqlite, with a small store in `src/user`                                  |
+| Fonts      | Inter (Latin) and Noto Sans Ethiopic (Ge'ez)                                                       |
+| Quality    | ESLint, Prettier, Jest, React Native Testing Library                                               |
+| CI         | GitHub Actions: lint, typecheck, format, tests, web build                                          |
+| Data build | Node pipeline from Wiktionary, Google SMOL, WordNet and CMUdict ([details](docs/data-pipeline.md)) |
 
 ## Getting started
 
@@ -75,9 +81,13 @@ To try it on a phone, install **Expo Go** and scan the QR code that
 src/
   app/                 Routes (Expo Router). Every file is a screen.
     _layout.tsx        Root layout: fonts, splash screen, navigation theme
-    (tabs)/            Bottom tabs: Search, Favorites, History, Cards, Settings
+    (tabs)/            Bottom tabs: Search, Favorites, History, Practice, Settings
+    word.tsx           Amharic word page, opened as /word?key=ቤት|noun
+    english.tsx        English word page, opened as /english?key=house|noun
   components/          Shared UI (Screen, SearchField, EntryRow, TibebBand, ...)
   dictionary/          SQLite search: normalization, schema, queries, provider
+  reminder/            The daily notification
+  user/                Favorites, history, practice progress and settings
   theme/               Colors, typography, spacing and the useTheme hook
 __tests__/             Screen and navigation tests
 data/                  Curated words and the source lock file for the dictionary build
@@ -114,11 +124,11 @@ test keeps every text color at WCAG AA contrast in both themes.
 - [x] **2. Search spike:** SQLite full-text search offline on Android and web ([notes](docs/search-spike.md))
 - [x] **3. Data pipeline:** scripts that build `dictionary.db` from open data ([notes](docs/data-pipeline.md))
 - [x] **4. Core search:** both directions, Ge'ez and Latin input, typo tolerance ([notes](docs/search.md))
-- [ ] **5. Word details:** meanings, part of speech, examples, related words
-- [ ] **6. Favorites and history:** stored on the device in `user.db`
-- [ ] **7. Fidel keyboard:** on-screen Amharic keyboard
-- [ ] **8. Learning:** word of the day and flashcards
-- [ ] **9. Polish:** theme switch, app icon, splash screen, accessibility, About page
+- [x] **5. Word details:** meanings, part of speech, examples, related words
+- [x] **6. Favorites and history:** stored on the device
+- [x] **7. Fidel keyboard:** on-screen Amharic keyboard
+- [x] **8. Learning:** word of the day with notification, multiple-choice practice
+- [ ] **9. Polish:** theme switch, app icon and splash screen (done), accessibility, About page
 - [ ] **10. Release:** Android APK, web demo on GitHub Pages
 
 ## Dictionary data

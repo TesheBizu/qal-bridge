@@ -1,22 +1,29 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Slot } from 'expo-router';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { router, Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { BackHandler } from 'react-native';
 
 import SearchScreen from '@/app/(tabs)/index';
 
+import * as Speech from 'expo-speech';
+
 import { TestDictionaryProvider } from './helpers/dictionary';
+
+jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn() }));
 
 function RootLayout() {
   return (
     <TestDictionaryProvider>
-      <Slot />
+      <Stack />
     </TestDictionaryProvider>
   );
 }
 
 async function renderSearch() {
-  await renderRouter({ _layout: RootLayout, index: SearchScreen }, { initialUrl: '/' });
+  await renderRouter(
+    { _layout: RootLayout, index: SearchScreen, word: () => null, english: () => null },
+    { initialUrl: '/' },
+  );
 }
 
 describe('search screen', () => {
@@ -25,42 +32,83 @@ describe('search screen', () => {
     expect(await screen.findByText('Word of the day')).toBeTruthy();
   });
 
-  it('finds a word typed in Ge’ez', async () => {
+  it('lists every English word from A to Z, with the Amharic below', async () => {
     await renderSearch();
-    await fireEvent.changeText(screen.getByLabelText('Search words'), 'ሰላ');
-    expect(await screen.findByText('ሰላም')).toBeTruthy();
-    expect(screen.getByText('ሰላምታ')).toBeTruthy();
-    expect(screen.getByText('peace; hello')).toBeTruthy();
-    expect(screen.queryByText('Word of the day')).toBeNull();
+    const rows = await screen.findAllByRole('link', { name: /noun|verb|adjective/ });
+    const names = rows.map((row) => String(row.props.accessibilityLabel));
+    expect(names.slice(0, 2)).toEqual(['book, noun: መጽሐፍ', 'bread, noun: ዳቦ']);
   });
 
-  it('finds a word typed in Latin transliteration', async () => {
+  it('lists Amharic words when Amharic is chosen', async () => {
     await renderSearch();
-    await fireEvent.changeText(screen.getByLabelText('Search words'), 'qal');
-    expect(await screen.findByText('ቃል')).toBeTruthy();
-    expect(screen.getByText('word; promise')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Amharic words first' }));
+    expect(await screen.findByRole('link', { name: /^ሥራ, sira, noun: work; job/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'book, noun: መጽሐፍ' })).toBeNull();
   });
 
-  it('finds a word typed in English', async () => {
+  it.each(['water', 'ውሃ', 'wiha'])('in English, "%s" shows English on top', async (typed) => {
+    await renderSearch();
+    await fireEvent.changeText(screen.getByLabelText('Search words'), typed);
+    const results = await screen.findByLabelText('Search results');
+    expect(await within(results).findByRole('link', { name: 'water, noun: ውሃ' })).toBeTruthy();
+  });
+
+  it.each(['water', 'ውሃ', 'wiha'])('in Amharic, "%s" shows Amharic on top', async (typed) => {
+    await renderSearch();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Amharic words first' }));
+    await fireEvent.changeText(screen.getByLabelText('Search words'), typed);
+    const results = await screen.findByLabelText('Search results');
+    expect(
+      await within(results).findByRole('link', { name: 'ውሃ, wiha, noun: water' }),
+    ).toBeTruthy();
+  });
+
+  it('reads the English word aloud', async () => {
     await renderSearch();
     await fireEvent.changeText(screen.getByLabelText('Search words'), 'water');
-    expect(await screen.findByText('ውሃ')).toBeTruthy();
+    const results = await screen.findByLabelText('Search results');
+    await fireEvent.press(
+      await within(results).findByRole('button', { name: 'Hear water in English' }),
+    );
+    expect(Speech.speak).toHaveBeenCalledWith(
+      'water',
+      expect.objectContaining({ language: 'en-US' }),
+    );
+  });
+
+  it('opens the Amharic keyboard with Amharic, and types with it', async () => {
+    await renderSearch();
+    expect(screen.queryByLabelText('Amharic keyboard')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Amharic words first' }));
+    // ቤት: each letter, then its form.
+    for (const key of ['በ', 'ቤ', 'ተ', 'ት']) {
+      await fireEvent.press(screen.getByRole('button', { name: key }));
+    }
+    const field = screen.getByLabelText('Search words');
+    expect(field.props.value).toBe('ቤት');
+    expect(field.props.inputMode ?? field.props.showSoftInputOnFocus).not.toBe('text');
+    expect(await screen.findByRole('link', { name: /^ቤት, bet/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByLabelText('Search words').props.value).toBe('ቤ');
+  });
+
+  it('closes the Amharic keyboard for the phone’s own, and with English', async () => {
+    await renderSearch();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Amharic words first' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Phone keyboard' }));
+    expect(screen.queryByLabelText('Amharic keyboard')).toBeNull();
+    await fireEvent(screen.getByLabelText('Search words'), 'focus');
+    expect(screen.queryByLabelText('Amharic keyboard')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'English words first' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Amharic words first' }));
+    expect(screen.getByLabelText('Amharic keyboard')).toBeTruthy();
   });
 
   it('offers close words for a typo', async () => {
     await renderSearch();
     await fireEvent.changeText(screen.getByLabelText('Search words'), 'watr');
     expect(await screen.findByText('Did you mean')).toBeTruthy();
-    expect(screen.getByText('ውሃ')).toBeTruthy();
-  });
-
-  it('searches only the chosen direction', async () => {
-    await renderSearch();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Amharic to English' }));
-    await fireEvent.changeText(screen.getByLabelText('Search words'), 'bridge');
-    expect(await screen.findByText('No matches for “bridge”')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('radio', { name: 'English to Amharic' }));
-    expect(await screen.findByText('ድልድይ')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'water, noun: ውሃ' })).toBeTruthy();
   });
 
   it('returns to the home page when the search is cleared', async () => {
@@ -89,11 +137,20 @@ describe('search screen', () => {
     add.mockRestore();
   });
 
-  it('looks up a word tapped on the home page', async () => {
+  it('opens the word page from the home page', async () => {
     await renderSearch();
-    await fireEvent.press(await screen.findByRole('button', { name: /^ውሃ, water/ }));
-    expect(screen.getByLabelText('Search words').props.value).toBe('ውሃ');
-    expect(await screen.findByText('wiha')).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('link', { name: 'book, noun: መጽሐፍ' }));
+    expect(screen).toHavePathname('/english');
+    expect(screen).toHaveSearchParams({ key: 'book|noun' });
+  });
+
+  it('opens the word page from a result, and keeps the search for the way back', async () => {
+    await renderSearch();
+    await fireEvent.changeText(screen.getByLabelText('Search words'), 'bridge');
+    await fireEvent.press(await screen.findByRole('link', { name: 'bridge, noun: ድልድይ' }));
+    expect(screen).toHaveSearchParams({ key: 'bridge|noun' });
+    await act(async () => router.back());
+    expect(screen.getByLabelText('Search words').props.value).toBe('bridge');
   });
 
   it('says so when nothing matches', async () => {

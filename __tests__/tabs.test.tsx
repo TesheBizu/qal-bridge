@@ -3,10 +3,10 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import TabLayout from '@/app/(tabs)/_layout';
-import CardsScreen from '@/app/(tabs)/cards';
 import FavoritesScreen from '@/app/(tabs)/favorites';
 import HistoryScreen from '@/app/(tabs)/history';
 import SearchScreen from '@/app/(tabs)/index';
+import PracticeScreen from '@/app/(tabs)/practice';
 import SettingsScreen from '@/app/(tabs)/settings';
 
 import { TestDictionaryProvider } from './helpers/dictionary';
@@ -25,7 +25,7 @@ const routes = {
   '(tabs)/index': SearchScreen,
   '(tabs)/favorites': FavoritesScreen,
   '(tabs)/history': HistoryScreen,
-  '(tabs)/cards': CardsScreen,
+  '(tabs)/practice': PracticeScreen,
   '(tabs)/settings': SettingsScreen,
 };
 
@@ -38,17 +38,17 @@ describe('tab navigation', () => {
 
   it('shows all five tabs', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    for (const label of ['Search', 'Favorites', 'History', 'Cards', 'Settings']) {
+    for (const label of ['Search', 'Favorites', 'History', 'Practice', 'Settings']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
   });
 
   it.each([
     ['/favorites', 'No favorites yet'],
-    ['/history', 'No searches yet'],
-    ['/cards', 'No flashcards yet'],
+    ['/history', 'No words yet'],
+    ['/practice', 'My favorites'],
   ])('%s shows its empty state', async (url, message) => {
     await renderRouter(routes, { initialUrl: url });
-    expect(screen.getByText(message)).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
   });
 });

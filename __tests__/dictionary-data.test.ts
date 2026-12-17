@@ -5,14 +5,16 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { DAILY_WORDS, WORD_GROUPS } from '@/dictionary/featured';
+import { englishDetails, searchEnglish, suggestEnglish } from '@/dictionary/english';
+import { DAILY_WORDS } from '@/dictionary/featured';
+import { LEVELS, loadQuizWords, makeQuestion } from '@/dictionary/quiz';
 import {
-  entriesByKey,
   searchDictionary,
   searchEntries,
   type ReadableDatabase,
   type SearchMode,
 } from '@/dictionary/search';
+import { wordDetails } from '@/dictionary/word';
 import { DICTIONARY_VERSION } from '@/dictionary/version';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
@@ -81,10 +83,102 @@ describe('bundled dictionary.db', () => {
     expect([...matches, ...similar][0]?.amharic).toBe(expected);
   });
 
-  it('has every word featured on the home screen', async () => {
-    const keys = [...new Set([...DAILY_WORDS, ...WORD_GROUPS.flatMap((group) => group.keys)])];
-    const found = (await entriesByKey(readable, keys)).map((entry) => entry.key);
-    expect(keys.filter((key) => !found.includes(key))).toEqual([]);
+  it('has both sides of every word of the day, and they translate each other', async () => {
+    for (const { en, am } of DAILY_WORDS) {
+      const english = await englishDetails(readable, en);
+      expect([en, english?.translations.map((entry) => entry.key)]).toEqual([
+        en,
+        expect.arrayContaining([am]),
+      ]);
+      expect(english?.definitions.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('finds sex, and never offers six for it', async () => {
+    expect((await searchEnglish(readable, 'sex', { mode: 'fts' }))[0]).toMatchObject({
+      word: 'sex',
+      amharic: 'ወሲብ',
+    });
+  });
+
+  it('guesses the English word that was meant', async () => {
+    const guesses = async (query: string) =>
+      (await suggestEnglish(readable, query, [])).map((item) => item.word);
+    expect((await guesses('watr'))[0]).toBe('water');
+    expect(await guesses('sofa')).toEqual([]);
+  });
+
+  it('has a page for every synonym', async () => {
+    const achievement = await englishDetails(readable, 'achievement|noun');
+    expect(achievement).toMatchObject({ word: 'achievement', amharic: '', translations: [] });
+    expect(achievement?.definitions.length).toBeGreaterThan(0);
+    expect(achievement?.nearest.length).toBeGreaterThan(0);
+    const missing = db
+      .prepare(
+        `SELECT count(*) AS count FROM english_relations r
+         WHERE NOT EXISTS (SELECT 1 FROM english_words w WHERE w.id = r.related_id)`,
+      )
+      .get();
+    expect(missing?.count).toBe(0);
+  });
+
+  it('has enough clear words for each practice level', async () => {
+    const pool = await loadQuizWords(readable);
+    for (const level of LEVELS) {
+      const words = pool.filter((word) => word.level === level);
+      expect(words.length).toBeGreaterThan(200);
+      for (const word of words) {
+        const { choices } = makeQuestion(word, 'en', pool);
+        expect(new Set(choices.map((choice) => choice.text.am)).size).toBe(4);
+      }
+    }
+  });
+
+  it('has details and related words for the word page', async () => {
+    const word = await wordDetails(readable, 'ፀሐይ|noun');
+    expect(word?.senses).toContain('sun');
+    const groups = Object.fromEntries(
+      (word?.relations ?? []).map(({ type, entries }) => [type, entries.map((e) => e.amharic)]),
+    );
+    expect(groups.synonym).toContain('ጀምበር');
+    expect(groups.variant).toContain('ጸሐይ');
+    expect((await wordDetails(readable, 'ጸሐይ|noun'))?.relations[0]).toMatchObject({
+      type: 'main',
+      entries: [{ key: 'ፀሐይ|noun' }],
+    });
+  });
+
+  it('has definitions, pronunciation and synonyms for most English words', async () => {
+    const counts = db
+      .prepare(
+        `SELECT count(*) AS words, sum(ipa != '') AS spoken,
+                (SELECT count(DISTINCT d.word_id) FROM english_definitions d
+                 JOIN english_words w ON w.id = d.word_id WHERE w.translated = 1) AS defined
+         FROM english_words WHERE translated = 1`,
+      )
+      .get() as { words: number; spoken: number; defined: number };
+    expect(counts.words).toBeGreaterThan(3500);
+    expect(counts.spoken / counts.words).toBeGreaterThan(0.9);
+    expect(counts.defined / counts.words).toBeGreaterThan(0.8);
+
+    const house = await englishDetails(readable, 'house|noun');
+    expect(house).toMatchObject({ ipa: 'haʊs', amharic: 'ቤት' });
+    expect(house?.definitions[0].definition).toContain('dwelling');
+    expect(house?.relations.map((relation) => relation.word)).toContain('household');
+  });
+
+  it.each([
+    ['water', 'water'],
+    ['ውሃ', 'water'],
+    ['tsehay', 'sun'],
+    ['go', 'go'],
+  ])('finds English words for %s', async (query, expected) => {
+    expect((await searchEnglish(readable, query, { mode: 'fts' }))[0]?.word).toBe(expected);
+  });
+
+  it('carries the license texts that must travel with the data', () => {
+    const notices = db.prepare("SELECT id FROM sources WHERE notice != '' ORDER BY id").all();
+    expect(notices.map((row) => row.id)).toEqual(['cmudict', 'wordnet']);
   });
 
   it('shows everyday spellings, without scholarly letters', () => {
