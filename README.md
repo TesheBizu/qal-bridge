@@ -19,7 +19,7 @@ connection.
 
 > **Status:** early development. Search, word pages, the Amharic keyboard,
 > favorites, history, practice and themes work, on a dictionary of 2,881
-> Amharic and 4,298 English words built from open data. See the [roadmap](#roadmap).
+> Amharic and 4,293 English words built from open data. See the [roadmap](#roadmap).
 
 ## Features (planned)
 

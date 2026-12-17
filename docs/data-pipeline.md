@@ -70,7 +70,7 @@ nothing else.
 
 | Detail                         | Source                                    | Words  |
 | ------------------------------ | ----------------------------------------- | ------ |
-| Definition, example, synonyms  | WordNet 3.1 (`wordnet.ts`)                | ~3,870 |
+| Definition, example, synonyms  | WordNet 3.1 (`wordnet.ts`)                | ~3,860 |
 | American pronunciation, in IPA | CMU Pronouncing Dictionary (`cmudict.ts`) | ~4,090 |
 
 - A word gets up to three definitions. Common senses come first, and a sense
@@ -123,8 +123,8 @@ A word appears once, under the closest relation, with at most 12 per group.
 | What                   | Count   |
 | ---------------------- | ------- |
 | Amharic entries        | 2,881   |
-| English words          | 4,298   |
-| Synonym pages          | 3,796   |
+| English words          | 4,293   |
+| Synonym pages          | 3,792   |
 | Example sentences      | 1,307   |
 | `dictionary.db` size   | ~4.5 MB |
 | Size budget (warns at) | 5 MB    |
