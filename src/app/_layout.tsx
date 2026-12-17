@@ -19,6 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { DictionaryProvider } from '@/dictionary/provider';
+import { useReminder } from '@/reminder';
 import { useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -70,9 +71,16 @@ export default function RootLayout() {
       <DictionaryProvider>
         <HideSplash />
         <Stack screenOptions={{ headerShown: false }} />
+        <DailyReminder />
       </DictionaryProvider>
     </ThemeProvider>
   );
+}
+
+/** After the Stack, so a tapped notification finds its page ready. */
+function DailyReminder() {
+  useReminder();
+  return null;
 }
 
 /** Rendered once the dictionary is open, so the splash never gives way to a blank screen. */

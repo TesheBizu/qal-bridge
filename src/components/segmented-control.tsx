@@ -1,0 +1,70 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { useTheme } from '@/theme';
+
+import { ThemedText } from './themed-text';
+
+export type Segment<T extends string> = { value: T; label: string; accessibilityLabel?: string };
+
+type SegmentedControlProps<T extends string> = {
+  label: string;
+  options: readonly Segment<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  /** `hero` sits on the green header, `page` on the page itself. */
+  tone?: 'hero' | 'page';
+};
+
+/** A row of choices where exactly one is on. */
+export function SegmentedControl<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  tone = 'page',
+}: SegmentedControlProps<T>) {
+  const { colors, radius } = useTheme();
+  const look =
+    tone === 'hero'
+      ? { track: colors.heroRaised, text: colors.onHero, on: colors.onHero, onText: colors.hero }
+      : { track: colors.border, text: colors.text, on: colors.primary, onText: colors.onPrimary };
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={[styles.track, { backgroundColor: look.track, borderRadius: radius.md }]}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityLabel={option.accessibilityLabel ?? option.label}
+            accessibilityState={{ checked: selected }}
+            aria-checked={selected}
+            hitSlop={{ top: 3, bottom: 5 }}
+            onPress={() => onChange(option.value)}
+            style={({ pressed }) => [
+              styles.option,
+              { borderRadius: radius.sm },
+              selected && { backgroundColor: look.on },
+              pressed && !selected && { opacity: 0.7 },
+            ]}>
+            <ThemedText
+              variant="label"
+              weight="semibold"
+              maxFontSizeMultiplier={1.5}
+              style={{ color: selected ? look.onText : look.text }}>
+              {option.label}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  track: { flexDirection: 'row', padding: 3 },
+  option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+});

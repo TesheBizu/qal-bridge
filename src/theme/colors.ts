@@ -44,6 +44,8 @@ export type ThemeColors = {
   /** Solid field behind the word of the day. */
   highlight: string;
   onHighlight: string;
+  /** Shapes drawn into the highlight field. */
+  highlightRaised: string;
   danger: string;
 };
 
@@ -64,6 +66,7 @@ export const colors: Record<ColorScheme, ThemeColors> = {
     accent: palette.gold,
     highlight: palette.gold,
     onHighlight: '#1D1703',
+    highlightRaised: '#F8CB63',
     danger: '#B3261E',
   },
   dark: {
@@ -82,6 +85,7 @@ export const colors: Record<ColorScheme, ThemeColors> = {
     accent: palette.gold,
     highlight: '#3B2E0C',
     onHighlight: palette.goldLight,
+    highlightRaised: '#54430F',
     danger: '#F2B8B5',
   },
 };

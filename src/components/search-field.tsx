@@ -1,19 +1,36 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useState, type ComponentRef, type RefObject } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
 
+import type { Language } from '@/dictionary';
 import { fontFamily, hasEthiopic, touchTarget, useTheme } from '@/theme';
 
+export type SearchInput = ComponentRef<typeof TextInput>;
+
 type SearchFieldProps = {
+  ref: RefObject<SearchInput | null>;
+  language: Language;
+  /** The app's Amharic keyboard is in use, so the phone's own must stay closed. */
+  fidelKeys: boolean;
+  /** The Amharic keyboard is open and types into this field. */
+  active: boolean;
+  onFocus: () => void;
   value: string;
   onChangeText: (text: string) => void;
 };
 
 /** The search box: follows the typed script, shows focus on the whole box, clears in one tap. */
-export function SearchField({ value, onChangeText }: SearchFieldProps) {
+export function SearchField({
+  ref,
+  language,
+  fidelKeys,
+  active,
+  onFocus,
+  value,
+  onChangeText,
+}: SearchFieldProps) {
   const { colors, spacing, radius } = useTheme();
   const [focused, setFocused] = useState(false);
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   return (
     <View
@@ -21,7 +38,7 @@ export function SearchField({ value, onChangeText }: SearchFieldProps) {
         styles.box,
         {
           backgroundColor: colors.surface,
-          borderColor: focused ? colors.accent : colors.surface,
+          borderColor: focused || active ? colors.accent : colors.surface,
           borderRadius: radius.lg,
           paddingLeft: spacing.lg,
           gap: spacing.md,
@@ -29,9 +46,12 @@ export function SearchField({ value, onChangeText }: SearchFieldProps) {
       ]}>
       <Ionicons name="search" size={20} color={colors.textMuted} aria-hidden />
       <TextInput
-        ref={input}
+        ref={ref}
+        inputMode={fidelKeys ? 'none' : 'text'}
+        // The Amharic keyboard types at the end, so the cursor stays there.
+        selection={fidelKeys ? { start: value.length, end: value.length } : undefined}
         accessibilityLabel="Search words"
-        placeholder="English or Amharic"
+        placeholder={language === 'en' ? 'Search English or Amharic' : 'ቃል ይፈልጉ'}
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.primary}
         maxFontSizeMultiplier={1.3}
@@ -40,14 +60,19 @@ export function SearchField({ value, onChangeText }: SearchFieldProps) {
         returnKeyType="search"
         value={value}
         onChangeText={onChangeText}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          onFocus();
+        }}
         onBlur={() => setFocused(false)}
         style={[
           styles.input,
           webInput,
           {
             color: colors.text,
-            fontFamily: fontFamily[hasEthiopic(value) ? 'ethiopic' : 'latin'].medium,
+            fontFamily:
+              fontFamily[hasEthiopic(value) || (!value && language === 'am') ? 'ethiopic' : 'latin']
+                .medium,
           },
         ]}
       />
@@ -58,7 +83,7 @@ export function SearchField({ value, onChangeText }: SearchFieldProps) {
           android_ripple={{ color: colors.border, borderless: true, radius: 22 }}
           onPress={() => {
             onChangeText('');
-            input.current?.focus();
+            ref.current?.focus();
           }}
           style={({ pressed }) => [styles.clear, pressed && { opacity: 0.6 }]}>
           <Ionicons name="close-circle" size={22} color={colors.textMuted} />
