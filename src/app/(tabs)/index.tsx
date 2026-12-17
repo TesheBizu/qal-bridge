@@ -82,7 +82,7 @@ export default function SearchScreen() {
       title="Qal Bridge"
       // The logo has the letters already.
       amharic=" "
-      heading={<BrandHeading />}
+      heading={<BrandMark />}
       compact={searching || fidelOpen}
       scrollKey={`${language}:${query}`}
       onScrollStart={closeKeys}
@@ -124,18 +124,6 @@ export default function SearchScreen() {
         <WordOfTheDay language={language} />
       )}
     </Screen>
-  );
-}
-
-function BrandHeading() {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
-      <BrandMark />
-      <ThemedText color="onHeroMuted" style={{ flex: 1 }}>
-        {'Amharic and English\ndictionary'}
-      </ThemedText>
-    </View>
   );
 }
 

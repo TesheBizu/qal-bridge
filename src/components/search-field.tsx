@@ -39,12 +39,12 @@ export function SearchField({
         {
           backgroundColor: colors.surface,
           borderColor: focused || active ? colors.accent : colors.surface,
-          borderRadius: radius.lg,
-          paddingLeft: spacing.lg,
-          gap: spacing.md,
+          borderRadius: radius.md,
+          paddingLeft: spacing.md,
+          gap: spacing.sm,
         },
       ]}>
-      <Ionicons name="search" size={20} color={colors.textMuted} aria-hidden />
+      <Ionicons name="search" size={18} color={colors.textMuted} aria-hidden />
       <TextInput
         ref={ref}
         inputMode={fidelKeys ? 'none' : 'text'}
@@ -86,7 +86,7 @@ export function SearchField({
             ref.current?.focus();
           }}
           style={({ pressed }) => [styles.clear, pressed && { opacity: 0.6 }]}>
-          <Ionicons name="close-circle" size={22} color={colors.textMuted} />
+          <Ionicons name="close-circle" size={19} color={colors.textMuted} />
         </Pressable>
       ) : null}
     </View>
@@ -97,11 +97,11 @@ export function SearchField({
 const webInput = (Platform.OS === 'web' ? { outlineStyle: 'none' } : null) as TextStyle | null;
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, height: 54 },
-  input: { flex: 1, minWidth: 0, height: '100%', fontSize: 18, paddingVertical: 0 },
+  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, height: 44 },
+  input: { flex: 1, minWidth: 0, height: '100%', fontSize: 15, paddingVertical: 0 },
   clear: {
     width: touchTarget,
-    height: touchTarget,
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },

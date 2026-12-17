@@ -65,7 +65,7 @@ function ListRow({
         onPress={onPress}
         style={({ pressed }) => [
           styles.text,
-          { paddingVertical: spacing.md, paddingLeft: actions ? spacing.xs : 0, gap: 2 },
+          { paddingVertical: spacing.sm + 1, paddingLeft: actions ? spacing.xs : 0, gap: 2 },
           divided && { borderTopWidth: 1, borderColor: colors.border },
           pressed && { backgroundColor: colors.surfaceMuted },
         ]}>
@@ -139,7 +139,7 @@ export function spokenMeaning(english: string): string | null {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  speaker: { width: touchTarget },
+  speaker: { width: touchTarget - 6 },
   text: { flex: 1, minHeight: touchTarget },
   headline: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' },
   shrink: { flexShrink: 1 },

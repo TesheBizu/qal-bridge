@@ -10,7 +10,7 @@ type SpeakButtonProps = { text: string; size?: number; color?: keyof ThemeColors
 const ICONS = { idle: 'volume-medium', speaking: 'volume-high', failed: 'volume-mute' } as const;
 
 /** Says an English word aloud. */
-export function SpeakButton({ text, size = 22, color = 'textMuted' }: SpeakButtonProps) {
+export function SpeakButton({ text, size = 19, color = 'textMuted' }: SpeakButtonProps) {
   const { colors } = useTheme();
   const [state, setState] = useState<keyof typeof ICONS>('idle');
   return (

@@ -30,7 +30,11 @@ export function HeartButton({ language, word, onHero = false, wordKey }: HeartBu
       android_ripple={{ color: colors.border, borderless: true, radius: 24 }}
       onPress={() => toggleFavorite(wordRef)}
       style={({ pressed }) => [styles.button, pressed && { opacity: 0.6 }]}>
-      <Ionicons name={saved ? 'heart' : 'heart-outline'} size={24} color={saved ? on : off} />
+      <Ionicons
+        name={saved ? 'heart' : 'heart-outline'}
+        size={onHero ? 23 : 20}
+        color={saved ? on : off}
+      />
     </Pressable>
   );
 }

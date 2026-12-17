@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { EmptyState } from '@/components/empty-state';
@@ -40,6 +40,20 @@ export default function HistoryScreen() {
     <Screen
       title="History"
       amharic="ታሪክ"
+      action={
+        asking ? undefined : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear history"
+            hitSlop={14}
+            onPress={() => setAsking(true)}
+            style={({ pressed }) => pressed && { opacity: 0.6 }}>
+            <ThemedText variant="caption" weight="medium" color="onHero">
+              Clear history
+            </ThemedText>
+          </Pressable>
+        )
+      }
       list={{
         items: items ?? [],
         keyOf: idOf,
@@ -77,9 +91,7 @@ export default function HistoryScreen() {
             <ActionButton compact quiet label="Cancel" onPress={() => setAsking(false)} />
           </View>
         </View>
-      ) : (
-        <ActionButton compact quiet label="Clear history" onPress={() => setAsking(true)} />
-      )}
+      ) : null}
     </Screen>
   );
 }

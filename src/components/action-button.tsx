@@ -28,6 +28,7 @@ export function ActionButton({
       accessibilityLabel={accessibilityLabel}
       android_ripple={{ color: quiet ? colors.border : colors.heroRaised, foreground: true }}
       onPress={onPress}
+      hitSlop={compact ? 6 : undefined}
       style={({ pressed }) => [
         styles.button,
         {
@@ -48,11 +49,11 @@ export function ActionButton({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: touchTarget + 4,
+    minHeight: touchTarget - 2,
     borderWidth: 1,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  compact: { minHeight: 44, alignSelf: 'flex-start' },
+  compact: { minHeight: 36, alignSelf: 'flex-start' },
 });

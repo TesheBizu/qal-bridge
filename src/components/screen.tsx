@@ -22,6 +22,8 @@ type ScreenProps<T> = {
   amharic: string;
   /** A row above everything that never scrolls, such as a Back button. */
   top?: ReactNode;
+  /** A small control at the top right, beside the titles. */
+  action?: ReactNode;
   /** Replaces the two titles. */
   heading?: ReactNode;
   /** Controls that stay pinned to the top while the page scrolls. */
@@ -49,6 +51,7 @@ export function Screen<T>({
   title,
   amharic,
   top,
+  action,
   heading,
   header,
   compact = false,
@@ -80,8 +83,8 @@ export function Screen<T>({
             styles.column,
             {
               paddingHorizontal: gutter,
-              paddingTop: top ? 0 : spacing.md,
-              paddingBottom: spacing.lg,
+              paddingTop: top ? 0 : spacing.sm,
+              paddingBottom: spacing.md,
             },
           ]}>
           <View style={[styles.letterFrame, { right: gutter }]} pointerEvents="none" aria-hidden>
@@ -101,6 +104,11 @@ export function Screen<T>({
               </ThemedText>
             </>
           )}
+          {action ? (
+            <View style={[styles.action, { right: gutter, top: top ? 0 : spacing.md }]}>
+              {action}
+            </View>
+          ) : null}
         </View>
       )}
     </View>
@@ -202,8 +210,9 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   titles: { alignItems: 'center', overflow: 'hidden' },
   center: { alignItems: 'center' },
-  letterFrame: { position: 'absolute', top: -84 },
-  letter: { fontSize: 190, lineHeight: 264, includeFontPadding: false },
+  action: { position: 'absolute' },
+  letterFrame: { position: 'absolute', top: -66 },
+  letter: { fontSize: 150, lineHeight: 208, includeFontPadding: false },
   column: { width: '100%', maxWidth: maxContentWidth },
   row: { alignSelf: 'center' },
   content: { flexGrow: 1, alignSelf: 'center' },

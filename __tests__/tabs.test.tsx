@@ -36,11 +36,19 @@ describe('tab navigation', () => {
     expect(screen.getByLabelText('Search words')).toBeTruthy();
   });
 
-  it('shows all five tabs', async () => {
+  it('shows five icons, and the Amharic name of the open tab only', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    for (const label of ['Search', 'Favorites', 'History', 'Practice', 'Settings']) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    for (const label of [
+      'Search, ፍለጋ',
+      'Favorites, ተወዳጆች',
+      'History, ታሪክ',
+      'Practice, ልምምድ',
+      'Settings, ቅንብሮች',
+    ]) {
+      expect(screen.getByLabelText(label)).toBeTruthy();
     }
+    expect(screen.getByText('ፍለጋ')).toBeTruthy();
+    expect(screen.queryByText('ልምምድ')).toBeNull();
   });
 
   it.each([

@@ -1,20 +1,46 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useEffect, useState, type ComponentProps } from 'react';
+import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HideTabsContext } from '@/components/hide-tabs';
-import { fontFamily, useTheme, wideBreakpoint } from '@/theme';
+import { ThemedText } from '@/components/themed-text';
+import { NATIVE_DRIVER, useReduceMotion } from '@/components/use-reduce-motion';
+import { useTheme, wideBreakpoint } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-const tabs: { name: string; title: string; icon: IconName; activeIcon: IconName }[] = [
-  { name: 'index', title: 'Search', icon: 'search-outline', activeIcon: 'search' },
-  { name: 'favorites', title: 'Favorites', icon: 'heart-outline', activeIcon: 'heart' },
-  { name: 'history', title: 'History', icon: 'time-outline', activeIcon: 'time' },
-  { name: 'practice', title: 'Practice', icon: 'school-outline', activeIcon: 'school' },
-  { name: 'settings', title: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
+const tabs: {
+  name: string;
+  title: string;
+  amharic: string;
+  icon: IconName;
+  activeIcon: IconName;
+}[] = [
+  { name: 'index', title: 'Search', amharic: 'ፍለጋ', icon: 'search-outline', activeIcon: 'search' },
+  {
+    name: 'favorites',
+    title: 'Favorites',
+    amharic: 'ተወዳጆች',
+    icon: 'heart-outline',
+    activeIcon: 'heart',
+  },
+  { name: 'history', title: 'History', amharic: 'ታሪክ', icon: 'time-outline', activeIcon: 'time' },
+  {
+    name: 'practice',
+    title: 'Practice',
+    amharic: 'ልምምድ',
+    icon: 'school-outline',
+    activeIcon: 'school',
+  },
+  {
+    name: 'settings',
+    title: 'Settings',
+    amharic: 'ቅንብሮች',
+    icon: 'settings-outline',
+    activeIcon: 'settings',
+  },
 ];
 
 export default function TabLayout() {
@@ -50,34 +76,92 @@ export default function TabLayout() {
                 borderTopColor: colors.border,
                 // The app's own Amharic keyboard needs the room too.
                 display: hidden ? 'none' : 'flex',
-                // Room for the icon and a full line of label text, plus the home indicator.
-                height: 68 + insets.bottom,
+                height: 58 + insets.bottom,
                 paddingTop: spacing.xs,
                 paddingBottom: spacing.xs + insets.bottom,
               },
-          tabBarLabelStyle: {
-            fontFamily: fontFamily.latin.medium,
-            fontSize: wide ? 15 : 12,
-            lineHeight: wide ? 20 : 16,
-          },
         }}>
-        {tabs.map(({ name, title, icon, activeIcon }) => (
+        {tabs.map(({ name, title, amharic, icon, activeIcon }) => (
           <Tabs.Screen
             key={name}
             name={name}
-            options={{
+            options={({ navigation }) => ({
               title,
-              tabBarIcon: ({ size, focused }) => (
-                <Ionicons
+              tabBarAccessibilityLabel: `${title}, ${amharic}`,
+              tabBarShowLabel: wide,
+              tabBarIconStyle: wide ? undefined : styles.item,
+              tabBarIcon: ({ focused }) => (
+                <TabIcon
                   name={focused ? activeIcon : icon}
-                  size={size}
-                  color={focused ? colors.primary : colors.textMuted}
+                  // Only the open tab has its name, except in the roomy sidebar. The
+                  // navigator draws both looks of every icon, one of them invisible.
+                  label={navigation.isFocused() && focused && !wide ? amharic : undefined}
+                  open={navigation.isFocused()}
+                  focused={focused}
                 />
               ),
-            }}
+              tabBarLabel: ({ focused }) => (
+                <ThemedText weight="semibold" color={focused ? 'primary' : 'textMuted'}>
+                  {amharic}
+                </ThemedText>
+              ),
+            })}
           />
         ))}
       </Tabs>
     </HideTabsContext.Provider>
   );
 }
+
+/** Springs up a little when its tab opens. */
+function TabIcon({
+  name,
+  label,
+  open,
+  focused,
+}: {
+  name: IconName;
+  label?: string;
+  open: boolean;
+  focused: boolean;
+}) {
+  const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!open || reduceMotion) return;
+    scale.setValue(0.7);
+    const spring = Animated.spring(scale, {
+      toValue: 1,
+      speed: 14,
+      bounciness: 14,
+      useNativeDriver: NATIVE_DRIVER,
+    });
+    spring.start();
+    return () => spring.stop();
+  }, [open, reduceMotion, scale]);
+  return (
+    <View style={styles.tab}>
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <Ionicons name={name} size={21} color={focused ? colors.primary : colors.textMuted} />
+      </Animated.View>
+      {label ? (
+        <ThemedText
+          variant="caption"
+          weight="semibold"
+          color="primary"
+          maxFontSizeMultiplier={1}
+          numberOfLines={1}
+          style={styles.label}>
+          {label}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  item: { width: '100%', height: '100%' },
+  tab: { alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 11, lineHeight: 18 },
+});

@@ -188,13 +188,14 @@ function Chips({ words }: { words: EnglishDetails['relations'] }) {
           key={key}
           accessibilityRole="link"
           accessibilityLabel={word}
+          hitSlop={4}
           android_ripple={{ color: colors.border }}
           onPress={() => openEnglishWord(key)}
           style={({ pressed }) => [
             styles.chip,
             {
               borderRadius: radius.pill,
-              paddingHorizontal: spacing.lg,
+              paddingHorizontal: spacing.md + 2,
               backgroundColor: pressed ? colors.border : colors.surfaceMuted,
             },
           ]}>
@@ -219,5 +220,5 @@ const styles = StyleSheet.create({
   number: { minWidth: 28 },
   fill: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
-  chip: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 36, minWidth: 56, alignItems: 'center', justifyContent: 'center' },
 });

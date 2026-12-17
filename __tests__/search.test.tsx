@@ -92,6 +92,17 @@ describe('search screen', () => {
     expect(screen.getByLabelText('Search words').props.value).toBe('ቤ');
   });
 
+  it('types letters of the same sound by holding a key', async () => {
+    await renderSearch();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Amharic words first' }));
+    await fireEvent(screen.getByRole('button', { name: 'ጸ' }), 'longPress');
+    expect(screen.getByLabelText('Search words').props.value).toBe('ፀ');
+    // ሀ has three twins, so the gold row asks which one.
+    await fireEvent(screen.getByRole('button', { name: 'ሀ' }), 'longPress');
+    await fireEvent.press(screen.getByRole('button', { name: 'ሐ' }));
+    expect(screen.getByLabelText('Search words').props.value).toBe('ፀሐ');
+  });
+
   it('closes the Amharic keyboard for the phone’s own, and with English', async () => {
     await renderSearch();
     await fireEvent.press(screen.getByRole('radio', { name: 'Amharic words first' }));

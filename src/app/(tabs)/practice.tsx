@@ -8,7 +8,7 @@ import { QuizRound } from '@/components/quiz-round';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import {
-  makeQuestion,
+  makeRound,
   ROUND_LENGTH,
   shuffled,
   toQuizWord,
@@ -56,10 +56,11 @@ export default function PracticeScreen() {
     const chosen = pickForRound([...byId.keys()], cardProgress.get(), Date.now(), ROUND_LENGTH);
     setRound({
       number: Date.now(),
-      questions: shuffled(chosen, Math.random).flatMap((id) => {
-        const word = byId.get(id);
-        return word ? [makeQuestion(word, from, pool ?? [])] : [];
-      }),
+      questions: makeRound(
+        shuffled(chosen, Math.random).flatMap((id) => byId.get(id) ?? []),
+        from,
+        pool ?? [],
+      ),
     });
   };
 

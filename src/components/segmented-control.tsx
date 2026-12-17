@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={[styles.track, { backgroundColor: look.track, borderRadius: radius.md }]}>
+      style={[styles.track, { backgroundColor: look.track, borderRadius: radius.sm + 1 }]}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -42,11 +42,11 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={option.accessibilityLabel ?? option.label}
             accessibilityState={{ checked: selected }}
             aria-checked={selected}
-            hitSlop={{ top: 3, bottom: 5 }}
+            hitSlop={{ top: 6, bottom: 8 }}
             onPress={() => onChange(option.value)}
             style={({ pressed }) => [
               styles.option,
-              { borderRadius: radius.sm },
+              { borderRadius: radius.sm - 1 },
               selected && { backgroundColor: look.on },
               pressed && !selected && { opacity: 0.7 },
             ]}>
@@ -65,6 +65,6 @@ export function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', padding: 3 },
-  option: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  track: { flexDirection: 'row', padding: 2 },
+  option: { flex: 1, minHeight: 30, alignItems: 'center', justifyContent: 'center' },
 });

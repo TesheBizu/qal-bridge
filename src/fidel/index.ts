@@ -1,23 +1,36 @@
 /** Letters and typing rules of the on-screen Amharic keyboard. */
 
-/** The first form of every letter, in fidel order. */
+/** The letters in everyday use, in fidel order. The last row leaves room for Delete. */
 export const FIDEL_ROWS: readonly (readonly string[])[] = [
-  [...'ሀለሐመሠረሰሸቀ'],
-  [...'በቨተቸኀነኘአከ'],
-  [...'ኸወዐዘዠየደጀገ'],
-  [...'ጠጨጰጸፀፈፐ'],
+  [...'ሀለመረሰሸቀበተ'],
+  [...'ቸነኘአከወዘየደ'],
+  [...'ጀገጠጨጸፈፐ'],
 ];
+
+/** Rarer letters with the same or a close sound. They share a key with the common one. */
+export const SAME_SOUND: Readonly<Record<string, readonly string[]>> = {
+  ሀ: ['ሐ', 'ኀ', 'ኸ'],
+  ሰ: ['ሠ'],
+  በ: ['ቨ'],
+  አ: ['ዐ'],
+  ዘ: ['ዠ'],
+  ጸ: ['ፀ'],
+  ፐ: ['ጰ'],
+};
+
+const LETTERS = new Set([...FIDEL_ROWS.flat(), ...Object.values(SAME_SOUND).flat()]);
 
 /** Letters whose "wa" form (ቋ) has its own block in Unicode. */
 const WA_FORMS: Record<string, string> = { ቀ: 'ቋ', ኀ: 'ኋ', ከ: 'ኳ', ኸ: 'ዃ', ገ: 'ጓ' };
 /** Letters without a "wa" form in use. */
 const NO_WA = new Set('ሀዐወየ');
 
-function baseOf(letter: string): string | null {
+/** The first form of a letter: ላ → ለ. Null for anything but fidel. */
+export function baseOf(letter: string): string | null {
   const wa = Object.entries(WA_FORMS).find(([, form]) => form === letter);
   if (wa) return wa[0];
   const base = String.fromCodePoint((letter.codePointAt(0) ?? 0) & ~7);
-  return FIDEL_ROWS.some((row) => row.includes(base)) ? base : null;
+  return LETTERS.has(base) ? base : null;
 }
 
 /** All forms of a letter: ለ → ለ ሉ ሊ ላ ሌ ል ሎ ሏ. Empty for anything but fidel. */

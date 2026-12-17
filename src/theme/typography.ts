@@ -42,15 +42,15 @@ type VariantStyle = Pick<TextStyle, 'fontSize' | 'lineHeight' | 'letterSpacing'>
  * a taller line height (see `lineHeightFor`).
  */
 export const textVariants: Record<TextVariant, VariantStyle> = {
-  display: { fontSize: 32, lineHeight: 38, weight: 'bold', letterSpacing: -0.6, maxScale: 1.3 },
-  title: { fontSize: 20, lineHeight: 28, weight: 'semibold', letterSpacing: -0.2 },
-  feature: { fontSize: 56, lineHeight: 68, weight: 'semibold', headword: true, maxScale: 1.2 },
+  display: { fontSize: 25, lineHeight: 31, weight: 'bold', letterSpacing: -0.4, maxScale: 1.3 },
+  title: { fontSize: 17, lineHeight: 24, weight: 'semibold', letterSpacing: -0.2 },
+  feature: { fontSize: 40, lineHeight: 50, weight: 'semibold', headword: true, maxScale: 1.2 },
   /** For phrases that would fill a phone screen at `feature` size. */
-  featureLong: { fontSize: 34, lineHeight: 42, weight: 'semibold', headword: true, maxScale: 1.2 },
-  headword: { fontSize: 25, lineHeight: 32, weight: 'semibold', headword: true },
-  body: { fontSize: 16, lineHeight: 24, weight: 'regular' },
-  label: { fontSize: 14, lineHeight: 20, weight: 'medium' },
-  caption: { fontSize: 13, lineHeight: 18, weight: 'regular' },
+  featureLong: { fontSize: 27, lineHeight: 34, weight: 'semibold', headword: true, maxScale: 1.2 },
+  headword: { fontSize: 19, lineHeight: 25, weight: 'semibold', headword: true },
+  body: { fontSize: 15, lineHeight: 22, weight: 'regular' },
+  label: { fontSize: 13, lineHeight: 18, weight: 'medium' },
+  caption: { fontSize: 12, lineHeight: 17, weight: 'regular' },
 };
 
 const ETHIOPIC_LINE_HEIGHT_SCALE = 1.15;

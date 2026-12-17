@@ -11,7 +11,7 @@ import { WordItemRow } from './entry-row';
 import { SpeakButton } from './speak-button';
 import { ThemedText } from './themed-text';
 
-const LONG_WORD = 8;
+const LONG_WORD = 11;
 
 type QuizRoundProps = { questions: Question[]; onFinish: () => void };
 
@@ -105,13 +105,13 @@ export function QuizRound({ questions, onFinish }: QuizRoundProps) {
                 },
                 state === 'other' && { opacity: 0.5 },
               ]}>
-              <ThemedText variant="title" weight="medium" style={styles.fill}>
+              <ThemedText weight="medium" style={styles.fill}>
                 {choice.text[to]}
               </ThemedText>
               {state === 'right' || state === 'wrong' ? (
                 <Ionicons
                   name={state === 'right' ? 'checkmark-circle' : 'close-circle'}
-                  size={24}
+                  size={20}
                   color={edge}
                 />
               ) : null}
@@ -149,8 +149,8 @@ function Score({ total, missed, onFinish }: ScoreProps) {
         </ThemedText>
         <ThemedText color="textMuted">
           {missed.length === 0
-            ? 'All correct! These words will come back in a few days.'
-            : 'The words you missed will come back in your next round.'}
+            ? 'All correct! The next round has new words.'
+            : 'The words you missed will come back another day.'}
         </ThemedText>
       </View>
       {items && items.length > 0 ? (
@@ -173,10 +173,10 @@ const styles = StyleSheet.create({
   about: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
   fill: { flex: 1 },
   bar: { height: 6, borderRadius: 3 },
-  question: { minHeight: 148, alignItems: 'center', justifyContent: 'center' },
+  question: { minHeight: 124, alignItems: 'center', justifyContent: 'center' },
   centered: { textAlign: 'center' },
   choice: {
-    minHeight: 58,
+    minHeight: 48,
     borderWidth: 2,
     flexDirection: 'row',
     alignItems: 'center',

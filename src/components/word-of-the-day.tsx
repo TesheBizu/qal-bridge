@@ -69,7 +69,11 @@ export function WordOfTheDay({ language }: { language: Language }) {
             onScroll={({ nativeEvent }) =>
               setShown(nativeEvent.contentOffset.x < todayAt / 2 ? 'yesterday' : 'today')
             }
-            scrollEventThrottle={100}
+            // The throttled events can miss the last one, which is the one that counts.
+            onMomentumScrollEnd={({ nativeEvent }) =>
+              setShown(nativeEvent.contentOffset.x < todayAt / 2 ? 'yesterday' : 'today')
+            }
+            scrollEventThrottle={32}
             contentContainerStyle={styles.cards}>
             {DAYS.map((day) => (
               <DailyCard

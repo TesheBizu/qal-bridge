@@ -1,4 +1,4 @@
-import { FIDEL_ROWS, lastLetter, vowelForms, withoutLast, withVowel } from '..';
+import { baseOf, FIDEL_ROWS, lastLetter, SAME_SOUND, vowelForms, withoutLast, withVowel } from '..';
 
 describe('vowelForms', () => {
   it('lists the forms of a letter in order', () => {
@@ -23,12 +23,30 @@ describe('vowelForms', () => {
   });
 
   it('gives every key seven forms or more, all of them letters', () => {
-    for (const letter of FIDEL_ROWS.flat()) {
+    for (const letter of [...FIDEL_ROWS.flat(), ...Object.values(SAME_SOUND).flat()]) {
       const forms = vowelForms(letter);
       expect(forms[0]).toBe(letter);
       expect(forms.length).toBeGreaterThanOrEqual(7);
       for (const form of forms) expect(form).toMatch(/^\p{L}$/u);
     }
+  });
+});
+
+describe('the keys', () => {
+  it('have every letter once, the rare ones behind a common one', () => {
+    const letters = [...FIDEL_ROWS.flat(), ...Object.values(SAME_SOUND).flat()];
+    expect(letters).toHaveLength(34);
+    expect(new Set(letters).size).toBe(34);
+    for (const letter of Object.keys(SAME_SOUND)) expect(FIDEL_ROWS.flat()).toContain(letter);
+  });
+
+  it('fit nine to a row, with room for Delete in the last', () => {
+    expect(FIDEL_ROWS.map((row) => row.length)).toEqual([9, 9, 7]);
+  });
+
+  it('know the first form of a letter', () => {
+    expect(baseOf('ላ')).toBe('ለ');
+    expect(baseOf('a')).toBeNull();
   });
 });
 

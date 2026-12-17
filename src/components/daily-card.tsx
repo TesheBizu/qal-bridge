@@ -14,9 +14,9 @@ import { ThemedText } from './themed-text';
 import { NATIVE_DRIVER, useReduceMotion } from './use-reduce-motion';
 import { openEnglishWord, openWord } from './word-link';
 
-export const DAILY_CARD_HEIGHT = 232;
+export const DAILY_CARD_HEIGHT = 184;
 /** Longer words than this need the smaller size on a phone. */
-const LARGE_WORD = { en: 7, am: 6 };
+const LARGE_WORD = { en: 10, am: 8 };
 
 type DailyCardProps = {
   /** Null while loading. */
@@ -261,6 +261,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   speaker: { position: 'absolute', bottom: 6, right: 8 },
-  large: { position: 'absolute', right: -62, top: 34 },
+  large: { position: 'absolute', right: -62, top: 14 },
   small: { position: 'absolute', right: 96, top: -44 },
 });
