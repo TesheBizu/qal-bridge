@@ -14,7 +14,7 @@ TypeScript directly). No Python or other tools are needed.
 
 ```
 kaikki.org Amharic JSONL ─► parse (scripts/pipeline/wiktextract.ts) ─┐
-data/curated-words.json ──────────────────────────────────────────────┼─► merge ─► add SMOL examples ─► dictionary.db
+data/ corrections, practice and curated words (review.ts) ────────────┼─► merge ─► add SMOL examples ─► dictionary.db
 Google SMOL en→am sentences ──────────────────────────────────────────┘   (merge.ts)   (smol.ts)        (src/dictionary/schema.ts)
 ```
 
@@ -30,8 +30,8 @@ Google SMOL en→am sentences ────────────────�
    without Ge'ez are skipped. 2,475 of 2,477 entries are kept.
 3. **Merge** (`merge.ts`). Duplicate entries (same spelling, part of speech
    and homograph) are combined. `data/curated-words.json` only fills gaps:
-   it adds words the open data lacks (currently ሰላምታ, አመሰግናለሁ and ሄደ) and never
-   overrides Wiktionary.
+   it adds words the open data lacks, such as ሰላምታ and ሄደ, and never overrides
+   Wiktionary. Wrong meanings are replaced first, from `data/corrections.json`.
 4. **Example sentences** (`smol.ts`). A SMOL sentence becomes an example for
    a word when it contains that exact word. Each word gets at most two, the
    shortest first, up to 160 characters. Inflected forms (ቤቶች for ቤት) don't
@@ -70,8 +70,8 @@ nothing else.
 
 | Detail                         | Source                                    | Words  |
 | ------------------------------ | ----------------------------------------- | ------ |
-| Definition, example, synonyms  | WordNet 3.1 (`wordnet.ts`)                | ~3,640 |
-| American pronunciation, in IPA | CMU Pronouncing Dictionary (`cmudict.ts`) | ~3,860 |
+| Definition, example, synonyms  | WordNet 3.1 (`wordnet.ts`)                | ~3,870 |
+| American pronunciation, in IPA | CMU Pronouncing Dictionary (`cmudict.ts`) | ~4,090 |
 
 - A word gets up to three definitions. Common senses come first, and a sense
   that shares words with the other meanings of the Amharic entry moves up.
@@ -80,10 +80,24 @@ nothing else.
 - Synonyms that the dictionary cannot translate still get a page, with a
   definition and the synonyms that have a translation. They have
   `translated = 0`, and are left out of the word list and of practice.
-- `frequency` is how often WordNet's tagged texts use the word. It sets the
-  practice level.
 - WordNet has no pronouns, prepositions or conjunctions, so those have no
   definition.
+
+### Practice words
+
+The first meaning in the open data is often not the everyday one: January
+came out as ጃንዩዌሪ instead of ጥር. So practice asks only the 1,411 pairs in
+`data/practice-words.json`, which were read one by one:
+
+```json
+["January", "noun", "ጥር", "easy"]
+```
+
+The build puts the reviewed translation first on the English word page, and
+adds Amharic words or meanings the open data lacks, about 400 of them. To fix
+a pair, edit the file and rebuild. To fix a meaning of an Amharic entry, add
+its key to `data/corrections.json` (`null` removes the entry). A correction
+for an unknown key stops the build.
 
 Both licenses ask for their text to travel with the data. It is in
 `data/licenses/`, is copied into the database, and is shown in Settings.
@@ -102,17 +116,17 @@ database is built, in the `relations` table:
 - Entries with the same spelling link to each other.
 
 A word appears once, under the closest relation, with at most 12 per group.
-921 entries have at least one link.
+1,015 entries have at least one link.
 
 ## Output
 
 | What                   | Count   |
 | ---------------------- | ------- |
-| Amharic entries        | 2,477   |
-| English words          | 4,074   |
-| Synonym pages          | 3,578   |
-| Example sentences      | 1,120   |
-| `dictionary.db` size   | ~4.2 MB |
+| Amharic entries        | 2,881   |
+| English words          | 4,298   |
+| Synonym pages          | 3,796   |
+| Example sentences      | 1,307   |
+| `dictionary.db` size   | ~4.5 MB |
 | Size budget (warns at) | 5 MB    |
 
 Entries have a stable `key` column (`ሰው|noun`, `ሰው|noun|2`) that survives
@@ -122,7 +136,8 @@ change between builds.
 `__tests__/dictionary-data.test.ts` checks the committed file: its version
 matches `DICTIONARY_VERSION`, every entry has a meaning and a source, and
 everyday words come first in search on both the FTS5 and the prefix path. It
-also checks that every word featured on the home screen exists.
+also checks that every word featured on the home screen exists, and that
+practice asks every reviewed pair.
 
 ## When you rebuild
 
@@ -137,7 +152,7 @@ also checks that every word featured on the home screen exists.
 | ---------------------------------------- | ------------ | ------------------------- |
 | English Wiktionary, Amharic entries      | CC BY-SA 4.0 | Words, meanings, examples |
 | Google SMOL (SmolSent en–am)             | CC BY 4.0    | Example sentences         |
-| `data/curated-words.json` (this project) | CC BY-SA 4.0 | Words missing above       |
+| Reviewed words in `data/` (this project) | CC BY-SA 4.0 | Missing words, practice   |
 
 The `sources` table in `dictionary.db` stores each source's name, URL and
 license, and every entry and example points to its source.

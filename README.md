@@ -18,8 +18,8 @@ connection.
 </p>
 
 > **Status:** early development. Search, word pages, the Amharic keyboard,
-> favorites, history, practice and themes work, on a dictionary of 2,477
-> Amharic and 4,074 English words built from open data. See the [roadmap](#roadmap).
+> favorites, history, practice and themes work, on a dictionary of 2,881
+> Amharic and 4,298 English words built from open data. See the [roadmap](#roadmap).
 
 ## Features (planned)
 
@@ -29,7 +29,7 @@ connection.
 - Meanings, definitions, examples, synonyms and related words
 - English pronunciation, written in IPA and read aloud by the phone
 - A less known word every day, with an optional notification that shows only the word
-- Multiple-choice practice on three levels, or with your own favorites
+- Multiple-choice practice with 1,411 reviewed words on three levels, or with your own favorites
 - Favorites and history of opened words, kept on the device
 - On-screen fidel keyboard, no Amharic input method needed
 - Light and dark themes, automatic or chosen in Settings
@@ -90,7 +90,7 @@ src/
   user/                Favorites, history, practice progress and settings
   theme/               Colors, typography, spacing and the useTheme hook
 __tests__/             Screen and navigation tests
-data/                  Curated words and the source lock file for the dictionary build
+data/                  Reviewed and curated words, and the source lock file for the dictionary build
 scripts/               build-dictionary.ts and pipeline/: build assets/db/dictionary.db
 .github/workflows/     CI
 ```

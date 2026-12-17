@@ -30,7 +30,10 @@ time as the list is scrolled (`use-browse.ts`).
 
 Choosing Amharic opens the app's own keyboard (`fidel-keyboard.tsx`) and
 keeps the phone's closed with `inputMode="none"`. A letter is typed in its
-first form, and the gold row offers the other forms of the last letter. It
+first form, and the gold row offers the other forms of the last letter.
+Letters that share a sound share a key: holding ጸ types ፀ, and holding ሀ
+offers ሐ, ኀ and ኸ. That keeps it at nine keys a row, wide enough for a thumb
+on a 320 px phone. Holding Delete keeps deleting. The keyboard
 types at the end of the text only. "ABC" switches to the phone's keyboard,
 for Latin spellings or another Amharic keyboard.
 
@@ -73,6 +76,6 @@ desktop PC one comparison with all 11,900 words takes 8 to 22 ms, plus about
 ## Known gaps
 
 - English words are found only if they appear in a Wiktionary gloss for an
-  Amharic word or in `data/curated-words.json`, so some common ones have no
+  Amharic word or in the reviewed words in `data/`, so some common ones have no
   result yet.
 - Inflected forms (ቤቶች for ቤት) are not reduced to their base word.
