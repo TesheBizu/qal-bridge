@@ -74,14 +74,17 @@ describe('favorites', () => {
 describe('history', () => {
   it('lists opened words by day, and clears only after asking', async () => {
     addToHistory({ language: 'en', key: 'water|noun' });
+    toggleFavorite({ language: 'en', key: 'water|noun' });
     await open('/history');
     expect(await screen.findByText('Today')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Clear history' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     expect(history.get()).toHaveLength(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Clear history' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear the history' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear all' }));
     expect(await screen.findByText('No words yet')).toBeTruthy();
+    expect(history.get()).toEqual([]);
+    expect(favorites.get()).toMatchObject([{ key: 'water|noun' }]);
   });
 });
 
@@ -107,7 +110,7 @@ describe('practice', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'See my score' }));
     expect(screen.getByText('0 of 1')).toBeTruthy();
     expect(await screen.findByRole('link', { name: 'water, noun: ውሃ' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Choose the next round' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to levels' }));
     expect(screen.getByText('0 of 1 learned')).toBeTruthy();
   });
 
@@ -120,6 +123,15 @@ describe('practice', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'water' }));
     expect(screen.getByText('Correct!')).toBeTruthy();
     expect(cardProgress.get()).toMatchObject({ 'en:water|noun': { box: 1 } });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'See my score' }));
+    expect(screen.getByText('+1 learned')).toBeTruthy();
+    expect(screen.getByText('1 of 1 learned')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next round' }));
+    expect(screen.getByText('1 of 1')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
+    expect(screen.getByRole('button', { name: 'Continue My favorites' })).toBeTruthy();
+    expect(screen.getByText('1 of 1 learned')).toBeTruthy();
   });
 });
 

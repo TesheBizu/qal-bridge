@@ -4,26 +4,36 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 
 import { useWordItems, type Question, type QuizWord } from '@/dictionary';
 import { useTheme } from '@/theme';
-import { answerCard, refId } from '@/user';
+import { answerCard, cardProgress, countLearned, refId, useStored } from '@/user';
 
 import { ActionButton } from './action-button';
+import { DeckProgress } from './deck-progress';
 import { WordItemRow } from './entry-row';
 import { SpeakButton } from './speak-button';
 import { ThemedText } from './themed-text';
 
 const LONG_WORD = 11;
 
-type QuizRoundProps = { questions: Question[]; onFinish: () => void };
+type QuizRoundProps = {
+  questions: Question[];
+  /** The group of words the round is from, with the ids of all its words. */
+  title: string;
+  ids: readonly string[];
+  learnedBefore: number;
+  onAgain: () => void;
+  onFinish: () => void;
+};
 
 /** A round of questions, one at a time, then the score and the words to look at again. */
-export function QuizRound({ questions, onFinish }: QuizRoundProps) {
+export function QuizRound({ questions, onFinish, ...deck }: QuizRoundProps) {
   const { colors, spacing, radius } = useTheme();
   const [position, setPosition] = useState(0);
   const [missed, setMissed] = useState<QuizWord[]>([]);
   const [chosen, setChosen] = useState<QuizWord | null>(null);
   const question = questions.at(position);
 
-  if (!question) return <Score total={questions.length} missed={missed} onFinish={onFinish} />;
+  if (!question)
+    return <Score {...deck} total={questions.length} missed={missed} onFinish={onFinish} />;
 
   const { word, from, choices } = question;
   const to = from === 'en' ? 'am' : 'en';
@@ -135,10 +145,12 @@ export function QuizRound({ questions, onFinish }: QuizRoundProps) {
   );
 }
 
-type ScoreProps = { total: number; missed: QuizWord[]; onFinish: () => void };
+type ScoreProps = Omit<QuizRoundProps, 'questions'> & { total: number; missed: QuizWord[] };
 
-function Score({ total, missed, onFinish }: ScoreProps) {
-  const { spacing } = useTheme();
+function Score({ title, ids, learnedBefore, total, missed, onAgain, onFinish }: ScoreProps) {
+  const { colors, radius, spacing } = useTheme();
+  const learned = countLearned(ids, useStored(cardProgress));
+  const gained = Math.max(0, learned - learnedBefore);
   const [refs] = useState(() => missed.map((word) => word.ref));
   const items = useWordItems(refs);
   return (
@@ -149,9 +161,34 @@ function Score({ total, missed, onFinish }: ScoreProps) {
         </ThemedText>
         <ThemedText color="textMuted">
           {missed.length === 0
-            ? 'All correct! The next round has new words.'
+            ? 'All correct!'
             : 'The words you missed will come back another day.'}
         </ThemedText>
+      </View>
+      <View
+        style={{
+          backgroundColor: colors.surfaceMuted,
+          borderRadius: radius.lg,
+          padding: spacing.lg,
+          gap: spacing.md,
+        }}>
+        <View style={styles.line}>
+          <ThemedText variant="title" style={styles.fill}>
+            {title}
+          </ThemedText>
+          {gained > 0 ? (
+            <View style={[styles.gained, { backgroundColor: colors.highlight }]}>
+              <ThemedText variant="label" weight="semibold" color="onHighlight">
+                {`+${gained} learned`}
+              </ThemedText>
+            </View>
+          ) : null}
+        </View>
+        <DeckProgress learned={learned} total={ids.length} before={learnedBefore} />
+      </View>
+      <View style={{ gap: spacing.sm }}>
+        <ActionButton label="Next round" onPress={onAgain} />
+        <ActionButton quiet label="Back to levels" onPress={onFinish} />
       </View>
       {items && items.length > 0 ? (
         <View>
@@ -163,7 +200,6 @@ function Score({ total, missed, onFinish }: ScoreProps) {
           ))}
         </View>
       ) : null}
-      <ActionButton label="Choose the next round" onPress={onFinish} />
     </View>
   );
 }
@@ -174,6 +210,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   bar: { height: 6, borderRadius: 3 },
   question: { minHeight: 124, alignItems: 'center', justifyContent: 'center' },
+  gained: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
   centered: { textAlign: 'center' },
   choice: {
     minHeight: 48,

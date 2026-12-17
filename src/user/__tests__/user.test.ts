@@ -11,6 +11,7 @@ import {
   HISTORY_LIMIT,
   nextProgress,
   pickForRound,
+  stepOf,
   toggleFavorite,
 } from '..';
 import { readSaved, save } from '../storage';
@@ -113,7 +114,21 @@ describe('cards', () => {
     expect(pickForRound(['b', 'a', 'c'], cardProgress.get(), now, 3)).toEqual(['c', 'a', 'b']);
   });
 
+  it('splits many words into steps', () => {
+    expect(stepOf(0, 404)).toEqual({ step: 1, steps: 21, done: 0, size: 20 });
+    expect(stepOf(28, 404)).toEqual({ step: 2, steps: 21, done: 8, size: 20 });
+    expect(stepOf(404, 404)).toEqual({ step: 21, steps: 21, done: 4, size: 4 });
+    expect(stepOf(20, 20)).toEqual({ step: 1, steps: 1, done: 20, size: 20 });
+    expect(stepOf(1, 3)).toEqual({ step: 1, steps: 1, done: 1, size: 3 });
+  });
+
+  it('counts a word as learned after one right answer', () => {
+    answerCard('a', true, now);
+    answerCard('b', false, now);
+    expect(countLearned(['a', 'b', 'c'], cardProgress.get())).toBe(1);
+  });
+
   it('counts learned words', () => {
-    expect(countLearned(['a', 'b'], { a: { box: 2, due: 0 }, b: { box: 1, due: 0 } })).toBe(1);
+    expect(countLearned(['a', 'b'], { a: { box: 1, due: 0 }, b: { box: 0, due: 0 } })).toBe(1);
   });
 });

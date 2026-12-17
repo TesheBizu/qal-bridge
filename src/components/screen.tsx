@@ -22,8 +22,8 @@ type ScreenProps<T> = {
   amharic: string;
   /** A row above everything that never scrolls, such as a Back button. */
   top?: ReactNode;
-  /** A small control at the top right, beside the titles. */
-  action?: ReactNode;
+  /** A round button that floats over the bottom left corner. */
+  floating?: ReactNode;
   /** Replaces the two titles. */
   heading?: ReactNode;
   /** Controls that stay pinned to the top while the page scrolls. */
@@ -51,7 +51,7 @@ export function Screen<T>({
   title,
   amharic,
   top,
-  action,
+  floating,
   heading,
   header,
   compact = false,
@@ -104,11 +104,6 @@ export function Screen<T>({
               </ThemedText>
             </>
           )}
-          {action ? (
-            <View style={[styles.action, { right: gutter, top: top ? 0 : spacing.md }]}>
-              {action}
-            </View>
-          ) : null}
         </View>
       )}
     </View>
@@ -169,37 +164,44 @@ export function Screen<T>({
           <View style={{ height: spacing.sm }} />
         )}
       </SafeAreaView>
-      {list ? (
-        <FlatList
-          ref={flatList}
-          // The search field lives in this list. Its row is among the first, which
-          // always stay mounted, so typing never loses the field.
-          data={rows}
-          keyExtractor={(row) => ('part' in row ? row.part : `word:${list.keyOf(row.item)}`)}
-          renderItem={({ item: row }) => {
-            if ('part' in row) return row.part === 'controls' ? controls : content;
-            return (
-              <View style={[styles.column, styles.row, { paddingHorizontal: gutter }]}>
-                {list.renderItem(row.item, row.index)}
-              </View>
-            );
-          }}
-          ListHeaderComponent={titles}
-          ListFooterComponent={<View style={{ height: spacing.xxl }} />}
-          onEndReached={list.onEndReached}
-          onEndReachedThreshold={2}
-          initialNumToRender={14}
-          windowSize={9}
-          contentContainerStyle={styles.scroll}
-          {...scrolling}
-        />
-      ) : (
-        <ScrollView ref={scroller} contentContainerStyle={styles.scroll} {...scrolling}>
-          {titles}
-          {controls}
-          {content}
-        </ScrollView>
-      )}
+      <View style={styles.scroller}>
+        {list ? (
+          <FlatList
+            ref={flatList}
+            // The search field lives in this list. Its row is among the first, which
+            // always stay mounted, so typing never loses the field.
+            data={rows}
+            keyExtractor={(row) => ('part' in row ? row.part : `word:${list.keyOf(row.item)}`)}
+            renderItem={({ item: row }) => {
+              if ('part' in row) return row.part === 'controls' ? controls : content;
+              return (
+                <View style={[styles.column, styles.row, { paddingHorizontal: gutter }]}>
+                  {list.renderItem(row.item, row.index)}
+                </View>
+              );
+            }}
+            ListHeaderComponent={titles}
+            ListFooterComponent={<View style={{ height: floating ? 96 : spacing.xxl }} />}
+            onEndReached={list.onEndReached}
+            onEndReachedThreshold={2}
+            initialNumToRender={14}
+            windowSize={9}
+            contentContainerStyle={styles.scroll}
+            {...scrolling}
+          />
+        ) : (
+          <ScrollView ref={scroller} contentContainerStyle={styles.scroll} {...scrolling}>
+            {titles}
+            {controls}
+            {content}
+          </ScrollView>
+        )}
+        {floating ? (
+          <View style={[styles.floating, { left: spacing.lg, bottom: spacing.lg }]}>
+            {floating}
+          </View>
+        ) : null}
+      </View>
       {footer}
     </View>
   );
@@ -210,7 +212,8 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   titles: { alignItems: 'center', overflow: 'hidden' },
   center: { alignItems: 'center' },
-  action: { position: 'absolute' },
+  scroller: { flex: 1 },
+  floating: { position: 'absolute' },
   letterFrame: { position: 'absolute', top: -66 },
   letter: { fontSize: 150, lineHeight: 208, includeFontPadding: false },
   column: { width: '100%', maxWidth: maxContentWidth },

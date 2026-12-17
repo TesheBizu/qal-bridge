@@ -8,8 +8,10 @@ export type CardProgress = { box: number; /** In milliseconds. */ due: number };
 
 /** Days until a card in each box is asked again. */
 export const BOX_DAYS = [1, 3, 7, 14, 30, 60] as const;
-/** From this box on a word counts as learned. */
-export const LEARNED_BOX = 2;
+/** From this box on a word counts as learned: after one right answer. */
+export const LEARNED_BOX = 1;
+/** Large groups of words are learned in steps of this many. */
+export const STEP_SIZE = 20;
 /** The most words of a round that were asked before, while there are new ones. */
 export const REPEATS_PER_ROUND = 2;
 
@@ -59,6 +61,17 @@ export function countLearned(
   progress: Readonly<Record<string, CardProgress>>,
 ): number {
   return ids.filter((id) => (progress[id]?.box ?? 0) >= LEARNED_BOX).length;
+}
+
+/** The step someone is on, and how many of its words are learned. The last step may be smaller. */
+export function stepOf(
+  learned: number,
+  total: number,
+): { step: number; steps: number; done: number; size: number } {
+  const steps = Math.max(1, Math.ceil(total / STEP_SIZE));
+  const finished = Math.min(Math.floor(learned / STEP_SIZE), steps - 1);
+  const size = Math.max(1, Math.min(STEP_SIZE, total - finished * STEP_SIZE));
+  return { step: finished + 1, steps, done: learned - finished * STEP_SIZE, size };
 }
 
 /**

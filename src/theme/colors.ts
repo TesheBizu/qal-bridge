@@ -47,6 +47,8 @@ export type ThemeColors = {
   /** Shapes drawn into the highlight field. */
   highlightRaised: string;
   danger: string;
+  /** Dims the screen behind a dialog. */
+  scrim: string;
 };
 
 export const colors: Record<ColorScheme, ThemeColors> = {
@@ -68,6 +70,7 @@ export const colors: Record<ColorScheme, ThemeColors> = {
     onHighlight: '#1D1703',
     highlightRaised: '#F8CB63',
     danger: '#B3261E',
+    scrim: 'rgba(11, 18, 15, 0.55)',
   },
   dark: {
     background: palette.night,
@@ -87,5 +90,6 @@ export const colors: Record<ColorScheme, ThemeColors> = {
     onHighlight: palette.goldLight,
     highlightRaised: '#54430F',
     danger: '#F2B8B5',
+    scrim: 'rgba(0, 0, 0, 0.65)',
   },
 };
