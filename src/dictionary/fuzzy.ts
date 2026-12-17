@@ -3,6 +3,9 @@
  * using an edit distance that knows which mistakes are small in Amharic:
  * a wrong vowel (selam / salam, ሰላም / ሳላም) costs half as much as a wrong
  * consonant, and letters that write the same sound (q / k, gn / ny) are free.
+ *
+ * English is stricter. There another vowel makes another word (sex / six), so
+ * a wrong letter costs more than a missing one, and short words get no guess.
  */
 
 export type TermKind = 'am' | 'la' | 'en';
@@ -18,6 +21,7 @@ export type VocabularyWord = Term & {
 
 const VOWELS = new Set([...'aeiou'].map((vowel) => vowel.charCodeAt(0)));
 const VOWEL_COST = 0.5;
+const ENGLISH_SUBSTITUTION = 1.25;
 
 function isFidel(code: number): boolean {
   return code >= 0x1200 && code < 0x1360;
@@ -61,6 +65,17 @@ function countBits(bits: number): number {
   return count;
 }
 
+/**
+ * The same for English words. Below four letters almost any change is another
+ * word, and up to five a wrong letter is (horse / house).
+ */
+export function allowedEnglishDistance(sound: string): number {
+  const length = [...sound].length;
+  if (length <= 3) return 0;
+  if (length <= 5) return 1;
+  return length <= 7 ? ENGLISH_SUBSTITUTION : 2;
+}
+
 /** How far off a word may be and still count, by the length of what was typed. */
 export function allowedDistance(sound: string): number {
   const length = [...sound].length;
@@ -74,35 +89,41 @@ export function allowedDistance(sound: string): number {
   return length <= 5 ? 1 : 1.5;
 }
 
-function substitutionCost(a: number, b: number): number {
+function substitutionCost(a: number, b: number, english: boolean): number {
   if (a === b) return 0;
+  if (english) return ENGLISH_SUBSTITUTION;
   if (VOWELS.has(a) && VOWELS.has(b)) return VOWEL_COST;
   // The same consonant with another vowel: ሰ and ሳ share a row of eight.
   if (isFidel(a) && isFidel(b) && a >> 3 === b >> 3) return VOWEL_COST;
   return 1;
 }
 
-function gapCost(code: number): number {
-  return VOWELS.has(code) ? VOWEL_COST : 1;
+function gapCost(code: number, english: boolean): number {
+  return !english && VOWELS.has(code) ? VOWEL_COST : 1;
 }
 
 /**
  * Weighted edit distance (with swapped neighbors as one mistake), or
  * Infinity as soon as it must exceed `limit`.
  */
-export function distance(a: readonly number[], b: readonly number[], limit: number): number {
+export function distance(
+  a: readonly number[],
+  b: readonly number[],
+  limit: number,
+  english = false,
+): number {
   let beforeLast: number[] = [];
   let last = [0];
-  for (let j = 1; j <= b.length; j++) last[j] = last[j - 1] + gapCost(b[j - 1]);
+  for (let j = 1; j <= b.length; j++) last[j] = last[j - 1] + gapCost(b[j - 1], english);
 
   for (let i = 1; i <= a.length; i++) {
-    const row = [last[0] + gapCost(a[i - 1])];
+    const row = [last[0] + gapCost(a[i - 1], english)];
     let best = row[0];
     for (let j = 1; j <= b.length; j++) {
       let cost = Math.min(
-        last[j - 1] + substitutionCost(a[i - 1], b[j - 1]),
-        last[j] + gapCost(a[i - 1]),
-        row[j - 1] + gapCost(b[j - 1]),
+        last[j - 1] + substitutionCost(a[i - 1], b[j - 1], english),
+        last[j] + gapCost(a[i - 1], english),
+        row[j - 1] + gapCost(b[j - 1], english),
       );
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
         cost = Math.min(cost, beforeLast[j - 2] + 1);
@@ -130,19 +151,27 @@ export function similarTerms(
 ): SimilarTerm[] {
   const sound = soundForm(typed);
   const codes = toCodes(sound);
-  const limit = allowedDistance(sound);
+  const limits = {
+    am: allowedDistance(sound),
+    la: allowedDistance(sound),
+    en: allowedEnglishDistance(sound),
+  };
   const fidel = isFidel(codes[0] ?? 0);
   const consonants = consonantBits(codes);
 
   const found: SimilarTerm[] = [];
   for (const word of vocabulary) {
     if (!kinds.includes(word.kind) || (word.kind === 'am') !== fidel) continue;
+    const english = word.kind === 'en';
+    const limit = limits[word.kind];
+    // People rarely get the first letter of an English word wrong.
+    if (english && word.codes[0] !== codes[0] && word.codes[0] !== codes[1]) continue;
     if (Math.abs(word.codes.length - codes.length) * VOWEL_COST > limit) continue;
     // Every consonant that only one of the two has costs at least 1. This skips
     // most of the dictionary without computing a distance.
     if (countBits(consonants & ~word.consonants) > limit) continue;
     if (countBits(word.consonants & ~consonants) > limit) continue;
-    const cost = word.sound === sound ? 0 : distance(codes, word.codes, limit);
+    const cost = word.sound === sound ? 0 : distance(codes, word.codes, limit, english);
     if (cost <= limit) found.push({ term: word.term, kind: word.kind, cost });
   }
   return found

@@ -27,7 +27,8 @@ export function useEntries(keys: readonly string[]): Entry[] {
 
 export type DictionaryInfo = {
   entries: number;
-  sources: { id: string; name: string; url: string; license: string }[];
+  englishWords: number;
+  sources: { id: string; name: string; url: string; license: string; notice: string }[];
 };
 
 /** Size and credits of the bundled dictionary, for the Settings screen. */
@@ -39,13 +40,18 @@ export function useDictionaryInfo(): DictionaryInfo | null {
     let active = true;
     Promise.all([
       db.getFirstAsync<{ entries: number }>('SELECT count(*) AS entries FROM entries', []),
+      db.getFirstAsync<{ words: number }>(
+        'SELECT count(*) AS words FROM english_words WHERE translated = 1',
+        [],
+      ),
       db.getAllAsync<DictionaryInfo['sources'][number]>(
-        'SELECT id, name, url, license FROM sources ORDER BY id DESC',
+        'SELECT id, name, url, license, notice FROM sources ORDER BY id DESC',
         [],
       ),
     ]).then(
-      ([count, sources]) => {
-        if (active) setInfo({ entries: count?.entries ?? 0, sources });
+      ([count, english, sources]) => {
+        if (active)
+          setInfo({ entries: count?.entries ?? 0, englishWords: english?.words ?? 0, sources });
       },
       () => undefined,
     );

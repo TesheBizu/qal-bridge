@@ -6,7 +6,15 @@
  * always query the same tables. Like `normalize.ts`, this file must stay
  * runnable by Node directly.
  */
+import {
+  collectEnglishWords,
+  EMPTY_LEXICON,
+  type EnglishLexicon,
+  type EnglishRelationType,
+  type EnglishWord,
+} from './english-words.ts';
 import { searchKey, tokenize } from './normalize.ts';
+import { buildRelations, type SourceRelation } from './relations.ts';
 import { popularSpellings, readableSpelling } from './transliterate.ts';
 import { DICTIONARY_VERSION } from './version.ts';
 
@@ -19,6 +27,8 @@ export type Source = {
   url: string;
   license: string;
   licenseUrl: string;
+  /** License text that has to travel with the data. */
+  notice?: string;
 };
 
 export type Example = {
@@ -45,6 +55,8 @@ export type SourceWord = {
   /** Tells apart words with the same spelling and part of speech (homographs). */
   homograph?: number;
   examples?: Example[];
+  /** Links to other words, by spelling. */
+  relations?: SourceRelation[];
 };
 
 /** The subset of a synchronous SQLite connection the build needs. */
@@ -62,7 +74,9 @@ CREATE TABLE sources (
   name TEXT NOT NULL,
   url TEXT NOT NULL,
   license TEXT NOT NULL,
-  license_url TEXT NOT NULL
+  license_url TEXT NOT NULL,
+  -- License text that has to travel with the data. May be empty.
+  notice TEXT NOT NULL
 ) WITHOUT ROWID;
 
 CREATE TABLE entries (
@@ -105,6 +119,67 @@ CREATE TABLE examples (
   source_id TEXT NOT NULL REFERENCES sources (id)
 );
 CREATE INDEX examples_entry ON examples (entry_id);
+
+-- Links to other entries (see relations.ts), in display order.
+CREATE TABLE relations (
+  entry_id INTEGER NOT NULL REFERENCES entries (id),
+  position INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  related_id INTEGER NOT NULL REFERENCES entries (id),
+  PRIMARY KEY (entry_id, position)
+) WITHOUT ROWID;
+
+-- The English side: every English word found in the meanings, with its own
+-- definitions, so English can be searched and browsed (see english-words.ts).
+-- Ids follow the alphabet.
+CREATE TABLE english_words (
+  id INTEGER PRIMARY KEY,
+  -- Stable across rebuilds, e.g. "water|noun".
+  key TEXT NOT NULL UNIQUE,
+  word TEXT NOT NULL,
+  part_of_speech TEXT NOT NULL,
+  -- American pronunciation in IPA. May be empty.
+  ipa TEXT NOT NULL,
+  folded TEXT NOT NULL,
+  -- How common the word is in English, for the practice levels. 0 is rare.
+  frequency INTEGER NOT NULL,
+  -- 0 for synonyms without an Amharic translation. They have a page, so every
+  -- synonym can be opened, but stay out of the lists.
+  translated INTEGER NOT NULL
+);
+
+-- Amharic translations, best first.
+CREATE TABLE english_translations (
+  word_id INTEGER NOT NULL REFERENCES english_words (id),
+  position INTEGER NOT NULL,
+  entry_id INTEGER NOT NULL REFERENCES entries (id),
+  PRIMARY KEY (word_id, position)
+) WITHOUT ROWID;
+CREATE INDEX english_translations_entry ON english_translations (entry_id);
+
+CREATE TABLE english_definitions (
+  word_id INTEGER NOT NULL REFERENCES english_words (id),
+  position INTEGER NOT NULL,
+  definition TEXT NOT NULL,
+  -- May be empty.
+  example TEXT NOT NULL,
+  PRIMARY KEY (word_id, position)
+) WITHOUT ROWID;
+
+CREATE TABLE english_relations (
+  word_id INTEGER NOT NULL REFERENCES english_words (id),
+  position INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  word TEXT NOT NULL,
+  related_id INTEGER NOT NULL REFERENCES english_words (id),
+  PRIMARY KEY (word_id, position)
+) WITHOUT ROWID;
+
+CREATE TABLE english_terms (
+  term TEXT NOT NULL,
+  word_id INTEGER NOT NULL REFERENCES english_words (id),
+  PRIMARY KEY (term, word_id)
+) WITHOUT ROWID;
 
 -- Full-text index over the folded keys. Prefix indexes keep "se*" fast.
 CREATE VIRTUAL TABLE entries_fts USING fts5(
@@ -171,10 +246,11 @@ export function buildDictionary(
   db: WritableDatabase,
   words: readonly SourceWord[],
   sources: readonly Source[],
+  lexicon: EnglishLexicon = EMPTY_LEXICON,
 ): void {
   db.exec(SCHEMA_SQL);
   const insertSource = db.prepare(
-    'INSERT INTO sources (id, name, url, license, license_url) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO sources (id, name, url, license, license_url, notice) VALUES (?, ?, ?, ?, ?, ?)',
   );
   const insertEntry = db.prepare(
     `INSERT INTO entries (id, key, amharic, transliteration, romanization, english,
@@ -192,7 +268,14 @@ export function buildDictionary(
 
   db.exec('BEGIN');
   for (const source of sources) {
-    insertSource.run(source.id, source.name, source.url, source.license, source.licenseUrl);
+    insertSource.run(
+      source.id,
+      source.name,
+      source.url,
+      source.license,
+      source.licenseUrl,
+      source.notice ?? '',
+    );
   }
   words.forEach((word, index) => {
     const id = index + 1;
@@ -223,7 +306,117 @@ export function buildDictionary(
     for (const term of latin.flatMap(tokenize)) insertTerm.run(term, 'la', id);
     for (const term of englishCores.flatMap(tokenize)) insertTerm.run(term, 'en', id);
   });
+  const insertRelation = db.prepare(
+    'INSERT INTO relations (entry_id, position, type, related_id) VALUES (?, ?, ?, ?)',
+  );
+  buildRelations(words).forEach((relations, index) => {
+    relations.forEach(({ type, to }, position) =>
+      insertRelation.run(index + 1, position, type, to + 1),
+    );
+  });
+  insertEnglishWords(db, words, lexicon);
   db.exec(`INSERT INTO entries_fts (entries_fts) VALUES ('rebuild')`);
   db.exec('COMMIT');
   db.exec(`PRAGMA user_version = ${DICTIONARY_VERSION}`);
+}
+
+const MAX_RELATED_ENGLISH = 8;
+
+function insertEnglishWords(
+  db: WritableDatabase,
+  words: readonly SourceWord[],
+  lexicon: EnglishLexicon,
+): void {
+  const insertWord = db.prepare(
+    'INSERT INTO english_words (id, key, word, part_of_speech, ipa, folded, frequency, translated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  );
+  const insertTranslation = db.prepare(
+    'INSERT INTO english_translations (word_id, position, entry_id) VALUES (?, ?, ?)',
+  );
+  const insertDefinition = db.prepare(
+    'INSERT INTO english_definitions (word_id, position, definition, example) VALUES (?, ?, ?, ?)',
+  );
+  const insertRelation = db.prepare(
+    'INSERT INTO english_relations (word_id, position, type, word, related_id) VALUES (?, ?, ?, ?, ?)',
+  );
+  const insertTerm = db.prepare(
+    'INSERT OR IGNORE INTO english_terms (term, word_id) VALUES (?, ?)',
+  );
+
+  type Item = Pick<EnglishWord, 'key' | 'word' | 'partOfSpeech' | 'hints' | 'translations'> & {
+    /** The word that led here, for synonyms without a translation. */
+    from?: { type: EnglishRelationType; word: string };
+  };
+  const foldedWord = (word: string) => tokenize(word).join(' ');
+  const items: Item[] = [...collectEnglishWords(words, lexicon)];
+  const translated = items.length;
+  const ids = new Map(items.map((item, index) => [item.key, index + 1]));
+  const anyId = new Map<string, number>();
+  items.forEach((item, index) => {
+    const text = foldedWord(item.word);
+    if (!anyId.has(text)) anyId.set(text, index + 1);
+  });
+  const idOf = (word: string, partOfSpeech: string) => {
+    const text = foldedWord(word);
+    return ids.get(`${text}|${partOfSpeech}`) ?? anyId.get(text);
+  };
+
+  const details = items.map((item) => lexicon.lookUp(item.word, item.partOfSpeech, item.hints));
+  // Synonyms and opposites the Amharic data lacks get a page of their own. Theirs do not.
+  details.slice().forEach((found, index) => {
+    const { word, partOfSpeech } = items[index];
+    for (const relation of found?.relations ?? []) {
+      if (relation.type === 'related' || idOf(relation.word, partOfSpeech) !== undefined) continue;
+      const text = foldedWord(relation.word);
+      const own = text && lexicon.lookUp(relation.word, partOfSpeech, [word]);
+      if (!own) continue;
+      items.push({
+        key: `${text}|${partOfSpeech}`,
+        word: relation.word,
+        partOfSpeech,
+        hints: [],
+        translations: [],
+        from: { type: relation.type, word },
+      });
+      details.push(own);
+      ids.set(`${text}|${partOfSpeech}`, items.length);
+      anyId.set(text, items.length);
+    }
+  });
+
+  items.forEach((item, index) => {
+    const id = index + 1;
+    insertWord.run(
+      id,
+      item.key,
+      item.word,
+      item.partOfSpeech,
+      lexicon.pronounce(item.word, item.partOfSpeech) ?? '',
+      foldedWord(item.word),
+      lexicon.frequency?.(item.word) ?? 0,
+      index < translated ? 1 : 0,
+    );
+    for (const term of tokenize(item.word)) insertTerm.run(term, id);
+    item.translations.forEach((entry, position) => insertTranslation.run(id, position, entry + 1));
+  });
+  // Links need every word in place first.
+  items.forEach((item, index) => {
+    const id = index + 1;
+    const found = details[index];
+    found?.senses.forEach(({ definition, example }, position) =>
+      insertDefinition.run(id, position, definition, example ?? ''),
+    );
+    const links = [...(item.from ? [item.from] : []), ...(found?.relations ?? [])];
+    const seen = new Set([id]);
+    let related = 0;
+    let position = 0;
+    for (const { type, word } of links) {
+      const target = idOf(word, item.partOfSpeech);
+      if (target === undefined || seen.has(target)) continue;
+      // Broader and narrower words help only when the dictionary can translate them.
+      if (type === 'related' && (target > translated || ++related > MAX_RELATED_ENGLISH)) continue;
+      seen.add(target);
+      insertRelation.run(id, position++, type, word, target);
+    }
+  });
 }

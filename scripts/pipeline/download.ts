@@ -46,6 +46,13 @@ export async function fetchSource(
       );
     }
     const data = Buffer.from(await response.arrayBuffer());
+    const expected = Number(response.headers.get('content-length') ?? 0);
+    // A compressed answer is longer once unpacked, so only a shorter file is an error.
+    if (data.length < expected) {
+      throw new Error(
+        `Download was cut short (${data.length} of ${expected} bytes): ${download.url}`,
+      );
+    }
     writeFileSync(path, data);
     lock[download.file] = {
       url: download.url,

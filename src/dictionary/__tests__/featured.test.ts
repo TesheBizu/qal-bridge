@@ -1,4 +1,4 @@
-import { pickForDay, shortMeaning } from '../featured';
+import { addDays, DAILY_WORDS, pickForDay, shortMeaning } from '../featured';
 
 describe('pickForDay', () => {
   const words = ['a', 'b', 'c'];
@@ -9,8 +9,13 @@ describe('pickForDay', () => {
     expect(pickForDay(words, new Date(2026, 11, 16, 0, 5))).not.toBe(morning);
   });
 
-  it('has nothing to pick from an empty list', () => {
-    expect(pickForDay([], new Date())).toBeUndefined();
+  it('repeats no word for two months', () => {
+    const start = new Date(2026, 11, 16);
+    const days = Array.from({ length: DAILY_WORDS.length }, (_, i) => addDays(start, i));
+    expect(DAILY_WORDS.length).toBeGreaterThan(55);
+    expect(new Set(days.map((day) => pickForDay(DAILY_WORDS, day).en)).size).toBe(
+      DAILY_WORDS.length,
+    );
   });
 });
 

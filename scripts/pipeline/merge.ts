@@ -22,6 +22,7 @@ export function mergeWords(
       transliterations: [...new Set([...known.transliterations, ...word.transliterations])],
       english: [...new Set([...known.english, ...word.english])],
       examples: [...(known.examples ?? []), ...(word.examples ?? [])],
+      relations: [...(known.relations ?? []), ...(word.relations ?? [])],
     });
   }
   for (const word of curated) {

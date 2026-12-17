@@ -40,6 +40,34 @@ export const SMOL: DataSource = {
   ],
 };
 
+const WORDNET_FILES = 'https://unpkg.com/wordnet-db@3.1.14/dict';
+
+export const WORDNET: DataSource = {
+  id: 'wordnet',
+  name: 'WordNet 3.1, Princeton University (English definitions, examples and synonyms)',
+  url: 'https://wordnet.princeton.edu/',
+  license: 'WordNet License',
+  licenseUrl: 'https://wordnet.princeton.edu/license-and-commercial-use',
+  downloads: ['data.noun', 'data.verb', 'data.adj', 'data.adv', 'index.sense'].map((file) => ({
+    file: `wordnet-${file}`,
+    url: `${WORDNET_FILES}/${file}`,
+  })),
+};
+
+export const CMUDICT: DataSource = {
+  id: 'cmudict',
+  name: 'CMU Pronouncing Dictionary, Carnegie Mellon University (English pronunciation)',
+  url: 'https://github.com/cmusphinx/cmudict',
+  license: 'BSD 2-Clause',
+  licenseUrl: 'https://github.com/cmusphinx/cmudict/blob/master/LICENSE',
+  downloads: [
+    {
+      file: 'cmudict.dict',
+      url: 'https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict',
+    },
+  ],
+};
+
 /** Hand-written entries in data/curated-words.json, for gaps in the open data. */
 export const CURATED: DataSource = {
   id: 'qal-bridge',
@@ -50,4 +78,4 @@ export const CURATED: DataSource = {
   downloads: [],
 };
 
-export const DATA_SOURCES: readonly DataSource[] = [WIKTIONARY, SMOL, CURATED];
+export const DATA_SOURCES: readonly DataSource[] = [WIKTIONARY, SMOL, WORDNET, CMUDICT, CURATED];

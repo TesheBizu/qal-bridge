@@ -70,5 +70,19 @@ describe('similarTerms', () => {
 
   it('compares Ge’ez only with Ge’ez', () => expect(find('ሳላም')).toEqual(['ሰላም']));
 
+  it('does not turn one short English word into another', () => {
+    const short = toVocabulary(
+      ['six', 'bad', 'live', 'soda', 'house'].map((term) => ({ term, kind: 'en' })),
+    );
+    const close = (typed: string) => similarTerms(typed, short, ['en']).map(({ term }) => term);
+    expect(close('sex')).toEqual([]);
+    expect(close('bed')).toEqual([]);
+    expect(close('love')).toEqual([]);
+    expect(close('sofa')).toEqual([]);
+    expect(close('mouse')).toEqual([]);
+    expect(close('hous')).toEqual(['house']);
+    expect(close('huose')).toEqual(['house']);
+  });
+
   it('looks only at the kinds asked for', () => expect(find('salam', ['en'])).toEqual([]));
 });

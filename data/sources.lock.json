@@ -1,4 +1,10 @@
 {
+  "cmudict.dict": {
+    "url": "https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict",
+    "sha256": "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22",
+    "bytes": 3618488,
+    "retrieved": "2026-12-15"
+  },
   "kaikki-amharic.jsonl": {
     "url": "https://kaikki.org/dictionary/Amharic/kaikki.org-dictionary-Amharic.jsonl",
     "sha256": "0164e24e0bd466c5bf77de7a9d7abfc829abcfdfc50400b453c803368cded302",
@@ -10,5 +16,35 @@
     "sha256": "065bb2b72973febcac5c4d040e8da997227cf52bc3dd09e9ee08c0c7c8e112e6",
     "bytes": 404841,
     "retrieved": "2026-12-13"
+  },
+  "wordnet-data.adj": {
+    "url": "https://unpkg.com/wordnet-db@3.1.14/dict/data.adj",
+    "sha256": "ca1033bf627eb95f6cbb2864f8990be8e6a01a3c182e7d7c7094ccf8ead242cc",
+    "bytes": 3167437,
+    "retrieved": "2026-12-15"
+  },
+  "wordnet-data.adv": {
+    "url": "https://unpkg.com/wordnet-db@3.1.14/dict/data.adv",
+    "sha256": "aea301f39ac1b24be9a880dbc6cc6331bc5391f58c7525a1b298a13c922f2ed3",
+    "bytes": 520168,
+    "retrieved": "2026-12-15"
+  },
+  "wordnet-data.noun": {
+    "url": "https://unpkg.com/wordnet-db@3.1.14/dict/data.noun",
+    "sha256": "2cad22fe43461ee7ae61a564ae6a518c57445c8597e53542caddb5c26a6a5d94",
+    "bytes": 15325523,
+    "retrieved": "2026-12-15"
+  },
+  "wordnet-data.verb": {
+    "url": "https://unpkg.com/wordnet-db@3.1.14/dict/data.verb",
+    "sha256": "eb1cf196dab6e1b815a1c86fa20c909fb7413b2f34250d7fe60a0fb35ef59e03",
+    "bytes": 2778475,
+    "retrieved": "2026-12-15"
+  },
+  "wordnet-index.sense": {
+    "url": "https://unpkg.com/wordnet-db@3.1.14/dict/index.sense",
+    "sha256": "a09db263da96dbb3273064c60546530dee5927a2e5a39c90fb576cdbebbb1a22",
+    "bytes": 7304224,
+    "retrieved": "2026-12-15"
   }
 }

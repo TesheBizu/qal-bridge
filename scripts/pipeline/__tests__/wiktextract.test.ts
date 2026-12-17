@@ -28,8 +28,24 @@ describe('fromWiktextract', () => {
       partOfSpeech: 'noun',
       source: 'wiktionary',
       homograph: undefined,
+      relations: [],
       examples: [{ amharic: 'ሰላም ነው።', english: 'It is peaceful.', source: 'wiktionary' }],
     });
+  });
+
+  it('collects links from the entry and its senses', () => {
+    const word = fromWiktextract(
+      {
+        ...selam,
+        related: [{ word: 'ሰላምታ' }, { word: 'salaam' }],
+        senses: [{ glosses: ['peace'], synonyms: [{ word: 'እርቅ' }] }],
+      },
+      'w',
+    );
+    expect(word?.relations).toEqual([
+      { type: 'related', word: 'ሰላምታ' },
+      { type: 'synonym', word: 'እርቅ' },
+    ]);
   });
 
   it('keeps the homograph number', () => {

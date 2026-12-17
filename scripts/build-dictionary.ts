@@ -17,10 +17,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { buildDictionary, type SourceWord } from '../src/dictionary/schema.ts';
 import { DICTIONARY_VERSION } from '../src/dictionary/version.ts';
 import { fetchSource, readLock, writeLock } from './pipeline/download.ts';
+import { readCmudict } from './pipeline/cmudict.ts';
 import { mergeWords } from './pipeline/merge.ts';
 import { addSmolExamples, type SmolPair } from './pipeline/smol.ts';
-import { CURATED, DATA_SOURCES, SMOL, WIKTIONARY } from './pipeline/sources.ts';
+import { CMUDICT, CURATED, DATA_SOURCES, SMOL, WIKTIONARY, WORDNET } from './pipeline/sources.ts';
 import { fromWiktextract, parseJsonLines, type WiktextractEntry } from './pipeline/wiktextract.ts';
+import { readWordNet } from './pipeline/wordnet.ts';
 
 /** Warn when the bundled database grows past this, since it ships in every install. */
 const SIZE_BUDGET_BYTES = 5 * 1024 * 1024;
@@ -51,13 +53,23 @@ const smolPairs = parseJsonLines<SmolPair>(
 const merged = mergeWords(wiktionaryWords, curated);
 const words = addSmolExamples(merged, smolPairs, SMOL.id);
 
+const [noun, verb, adj, adv, senseIndex] = await Promise.all(
+  WORDNET.downloads.map((download) => fetchSource(download, cacheDir, lock, refresh)),
+);
+const wordNet = readWordNet({ noun, verb, adj, adv }, senseIndex);
+const pronounce = readCmudict(await fetchSource(CMUDICT.downloads[0], cacheDir, lock, refresh));
+
 mkdirSync(dirname(target), { recursive: true });
 if (existsSync(target)) rmSync(target);
 const db = new DatabaseSync(target);
 try {
   // One file, no -wal/-shm side files, so the asset copies cleanly.
   db.exec('PRAGMA journal_mode = DELETE');
-  buildDictionary(db, words, DATA_SOURCES);
+  const sources = DATA_SOURCES.map((source) => {
+    const notice = join(root, 'data', 'licenses', `${source.id}.txt`);
+    return existsSync(notice) ? { ...source, notice: readFileSync(notice, 'utf8').trim() } : source;
+  });
+  buildDictionary(db, words, sources, { ...wordNet, pronounce });
   db.exec('VACUUM');
 } finally {
   db.close();

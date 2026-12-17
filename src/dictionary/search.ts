@@ -25,7 +25,7 @@ export type SearchMode = 'fts' | 'prefix';
  */
 export type Direction = 'both' | 'am-en' | 'en-am';
 
-type BindValue = string | number | null;
+export type BindValue = string | number | null;
 
 /** The read-only subset of an expo-sqlite database that search needs. */
 export type ReadableDatabase = {
@@ -53,7 +53,7 @@ const SHOWN_SENSES = 3;
 const SIMILAR_SPREAD = 0.25;
 
 /** Sorts after every real character, so `term < prefix + MAX_CHAR` bounds a prefix range. */
-const MAX_CHAR = '\u{10FFFF}';
+export const MAX_CHAR = '\u{10FFFF}';
 /** Joins an entry's senses in one column; never appears in a gloss. */
 const SENSE_SEPARATOR = '\u001F';
 
@@ -197,11 +197,18 @@ function vocabularyOf(db: ReadableDatabase): Promise<VocabularyWord[]> {
   return vocabulary;
 }
 
-/** Finds entries whose words are close to the typed ones, nearest first. */
+/**
+ * Finds entries whose words are close to the typed ones, nearest first.
+ * `within` is the largest distance a word may have.
+ */
 export async function similarEntries(
   db: ReadableDatabase,
   query: string,
-  { direction = 'both', limit = SIMILAR_LIMIT }: Omit<SearchOptions, 'mode'> = {},
+  {
+    direction = 'both',
+    limit = SIMILAR_LIMIT,
+    within = Infinity,
+  }: Omit<SearchOptions, 'mode'> & { within?: number } = {},
 ): Promise<Entry[]> {
   const tokens = [...new Set(tokenize(query))];
   if (tokens.length === 0) return [];
@@ -210,7 +217,9 @@ export async function similarEntries(
   // For each entry that matches every token so far, the total distance.
   let totals = new Map<number, number>();
   for (const [index, token] of tokens.entries()) {
-    const terms = similarTerms(token, vocabulary, KINDS[direction]);
+    const terms = similarTerms(token, vocabulary, KINDS[direction]).filter(
+      ({ cost }) => cost <= within,
+    );
     if (terms.length === 0) return [];
     const spellings = [...new Set(terms.map(({ term }) => term))];
     const rows = await db.getAllAsync<Term & { entry_id: number; whole: number; variant: number }>(
@@ -307,6 +316,21 @@ export async function entriesByKey(
     [...keys],
   );
   return rows.sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key)).map((row) => toEntry(row));
+}
+
+/** A page of all Amharic words in fidel order, without endings and other spellings. */
+export async function browseAmharic(
+  db: ReadableDatabase,
+  offset: number,
+  limit: number,
+): Promise<Entry[]> {
+  const rows = await db.getAllAsync<EntryRow>(
+    `SELECT ${ENTRY_COLUMNS} FROM entries e
+     WHERE e.is_variant = 0 AND e.part_of_speech NOT IN ('prefix', 'suffix')
+     ORDER BY e.amharic, e.id LIMIT ? OFFSET ?`,
+    [limit, offset],
+  );
+  return rows.map((row) => toEntry(row));
 }
 
 /** Splits text so the words that match the query can be emphasized. */

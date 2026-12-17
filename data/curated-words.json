@@ -10,5 +10,17 @@
     "transliterations": ["ʾämäsäggənallähu"],
     "english": ["thank you"],
     "partOfSpeech": "interjection"
+  },
+  {
+    "amharic": "ሄደ",
+    "transliterations": ["hēdä"],
+    "english": ["to go", "to leave"],
+    "partOfSpeech": "verb"
+  },
+  {
+    "amharic": "ወሲብ",
+    "transliterations": ["wäsib"],
+    "english": ["sex", "sexual intercourse"],
+    "partOfSpeech": "noun"
   }
 ]

@@ -3,20 +3,33 @@
  * into dictionary words.
  */
 import { hasEthiopicText } from './text.ts';
+import type { SourceRelation } from '../../src/dictionary/relations.ts';
 import type { Example, SourceWord } from '../../src/dictionary/schema.ts';
 
+type LinkedWords = { word?: string }[];
+
+/** Links Wiktionary lists for an entry, or for one of its senses. */
+type WiktextractLinks = {
+  synonyms?: LinkedWords;
+  antonyms?: LinkedWords;
+  derived?: LinkedWords;
+  related?: LinkedWords;
+  /** Words on the same level, e.g. brother for sister. */
+  coordinate_terms?: LinkedWords;
+};
+
 /** The parts of a Wiktextract entry the pipeline reads. */
-export type WiktextractEntry = {
+export type WiktextractEntry = WiktextractLinks & {
   word?: string;
   pos?: string;
   lang_code?: string;
   etymology_number?: number;
   forms?: { form?: string; tags?: string[] }[];
-  senses?: {
+  senses?: (WiktextractLinks & {
     glosses?: string[];
     tags?: string[];
     examples?: { text?: string; english?: string; translation?: string; type?: string }[];
-  }[];
+  })[];
 };
 
 const PARTS_OF_SPEECH: Record<string, string> = {
@@ -101,7 +114,20 @@ export function fromWiktextract(entry: WiktextractEntry, source: string): Source
     source,
     homograph: entry.etymology_number,
     examples,
+    relations: [entry, ...senses].flatMap(relationsOf),
   };
+}
+
+function relationsOf(links: WiktextractLinks): SourceRelation[] {
+  const list = (type: SourceRelation['type'], words: LinkedWords = []) =>
+    words.flatMap(({ word }) => (word && hasEthiopicText(word) ? [{ type, word }] : []));
+  return [
+    ...list('synonym', links.synonyms),
+    ...list('antonym', links.antonyms),
+    ...list('derived', links.derived),
+    ...list('related', links.related),
+    ...list('related', links.coordinate_terms),
+  ];
 }
 
 /** Parses a JSON Lines file, skipping blank lines. */

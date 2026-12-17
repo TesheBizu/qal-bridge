@@ -1,7 +1,17 @@
 export * from './context';
+export { englishDetails, searchEnglish, type EnglishDetails, type EnglishEntry } from './english';
+export type { EnglishRelationType } from './english-words';
 export * from './featured';
 export * from './normalize';
 export * from './search';
+export * from './quiz';
+export * from './use-browse';
+export * from './use-daily-words';
 export * from './use-entries';
+export * from './use-quiz-words';
 export * from './use-search';
+export * from './use-word';
+export * from './use-word-items';
+export type { RelationType } from './relations';
+export * from './word';
 export { DICTIONARY_VERSION } from './version';
