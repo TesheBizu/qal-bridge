@@ -28,48 +28,26 @@ export type Question = {
 export const CHOICES = 4;
 export const ROUND_LENGTH = 10;
 
-/** How common an English word must be. The counts come from WordNet's text collection. */
-const EASY_FROM = 45;
-const MEDIUM_FROM = 8;
-
-/** Fine in a dictionary, but not as a surprise in a game. */
-const NOT_FOR_PRACTICE =
-  /^(sex\w*|rape\w*|penis|vagina|vulva|buttocks|anus|urin\w*|semen|feces|excrement|dung|fart|vomit\w*|prostitut\w*|whore|slave\w*|suicide|virginity|erection|testicles?|breasts?|nipple|negro|damn|clitoris|erotic)$/;
-
 const fold = (text: string) => tokenize(text).join(' ');
-
-function levelOf(frequency: number): Level {
-  if (frequency >= EASY_FROM) return 'easy';
-  return frequency >= MEDIUM_FROM ? 'medium' : 'hard';
-}
 
 type PoolRow = {
   id: number;
   key: string;
   word: string;
   partOfSpeech: string;
-  frequency: number;
+  level: Level;
   amharic: string;
-  entryId: number;
 };
 
-/** Every word with one clear translation, for questions and for wrong answers. */
+/** Every word whose translation was checked by hand, for questions and for wrong answers. */
 export async function loadQuizWords(db: ReadableDatabase): Promise<QuizWord[]> {
   const [rows, translations, synonyms] = await Promise.all([
     db.getAllAsync<PoolRow>(
-      // The English word must be what the Amharic entry means first of all.
-      `SELECT w.id, w.key, w.word, w.part_of_speech AS partOfSpeech, w.frequency,
-              e.amharic, e.id AS entryId
+      `SELECT w.id, w.key, w.word, w.part_of_speech AS partOfSpeech, w.practice AS level, e.amharic
        FROM english_words w
        JOIN english_translations t ON t.word_id = w.id AND t.position = 0
        JOIN entries e ON e.id = t.entry_id
-       WHERE w.translated = 1
-         AND w.part_of_speech IN ('noun', 'verb', 'adjective', 'adverb')
-         AND e.part_of_speech = w.part_of_speech
-         AND instr(w.folded, ' ') = 0
-         AND ('|' || e.meanings || '|' LIKE '|' || w.folded || '|%'
-           OR '|' || e.meanings || '|' LIKE '|to ' || w.folded || '|%')
-         AND EXISTS (SELECT 1 FROM english_definitions d WHERE d.word_id = w.id)
+       WHERE w.practice != ''
        ORDER BY w.id`,
       [],
     ),
@@ -92,23 +70,16 @@ export async function loadQuizWords(db: ReadableDatabase): Promise<QuizWord[]> {
   for (const { id, amharic } of translations) accept(id, amharic);
   for (const { id, word } of synonyms) accept(id, word);
 
-  return rows
-    .filter(
-      (row) =>
-        !NOT_FOR_PRACTICE.test(row.word.toLowerCase()) &&
-        /^\p{L}+$/u.test(row.word) &&
-        [...row.amharic].length > 1,
-    )
-    .map((row) => {
-      accept(row.id, row.word);
-      return {
-        ref: { language: 'en', key: row.key },
-        partOfSpeech: row.partOfSpeech,
-        level: levelOf(row.frequency),
-        text: { en: row.word, am: row.amharic },
-        accepted: accepted.get(row.id) ?? new Set(),
-      };
-    });
+  return rows.map((row) => {
+    accept(row.id, row.word);
+    return {
+      ref: { language: 'en', key: row.key },
+      partOfSpeech: row.partOfSpeech,
+      level: row.level,
+      text: { en: row.word, am: row.amharic },
+      accepted: accepted.get(row.id) ?? new Set(),
+    };
+  });
 }
 
 /** A saved word as a question, or null when it has no translation to ask for. */
@@ -185,3 +156,25 @@ export function makeQuestion(
   }
   return { word, from, choices: shuffled(choices, random) };
 }
+
+/**
+ * The questions of one round. A word appears in one question only, as the answer
+ * or as a wrong choice, as long as the pool is large enough.
+ */
+export function makeRound(
+  words: readonly QuizWord[],
+  from: Language,
+  pool: readonly QuizWord[],
+  random: Random = Math.random,
+): Question[] {
+  const used = new Set(words.map(idOf));
+  return words.map((word) => {
+    const fresh = pool.filter((other) => !used.has(idOf(other)));
+    const enough = fresh.filter((other) => other.partOfSpeech === word.partOfSpeech).length > 12;
+    const question = makeQuestion(word, from, enough ? fresh : pool, random);
+    for (const choice of question.choices) used.add(idOf(choice));
+    return question;
+  });
+}
+
+const idOf = ({ ref }: QuizWord) => `${ref.language}:${ref.key}`;

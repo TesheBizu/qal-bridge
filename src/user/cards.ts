@@ -7,9 +7,11 @@ import { createStore } from './store';
 export type CardProgress = { box: number; /** In milliseconds. */ due: number };
 
 /** Days until a card in each box is asked again. */
-export const BOX_DAYS = [0, 1, 3, 7, 14, 30] as const;
+export const BOX_DAYS = [1, 3, 7, 14, 30, 60] as const;
 /** From this box on a word counts as learned. */
-export const LEARNED_BOX = 3;
+export const LEARNED_BOX = 2;
+/** The most words of a round that were asked before, while there are new ones. */
+export const REPEATS_PER_ROUND = 2;
 
 export const cardProgress = createStore<Record<string, CardProgress>>('cards', {}, (saved) => {
   if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return {};
@@ -31,7 +33,7 @@ export function nextProgress(
   known: boolean,
   now: number,
 ): CardProgress {
-  if (!known) return { box: 0, due: now };
+  if (!known) return { box: 0, due: dayStart(now, BOX_DAYS[0]) };
   const box = Math.min((current?.box ?? 0) + 1, BOX_DAYS.length - 1);
   return { box, due: dayStart(now, BOX_DAYS[box]) };
 }
@@ -60,8 +62,9 @@ export function countLearned(
 }
 
 /**
- * The words of one round: missed ones and those whose wait is over first, then
- * new ones, then the rest. `ids` should be in random order.
+ * The words of one round: new ones, with a few from earlier rounds whose wait is
+ * over. Words asked recently return only when nothing else is left, the oldest
+ * first. `ids` should be in random order.
  */
 export function pickForRound(
   ids: readonly string[],
@@ -69,11 +72,12 @@ export function pickForRound(
   now: number,
   length: number,
 ): string[] {
-  const due = dueCards(
-    ids.filter((id) => progress[id]),
-    progress,
-    now,
-  );
+  const asked = ids.filter((id) => progress[id]);
+  const due = dueCards(asked, progress, now);
   const unseen = ids.filter((id) => !progress[id]);
-  return [...new Set([...due, ...unseen, ...ids])].slice(0, length);
+  const waiting = [...asked].sort((a, b) => progress[a].due - progress[b].due);
+  return [...new Set([...due.slice(0, REPEATS_PER_ROUND), ...unseen, ...due, ...waiting])].slice(
+    0,
+    length,
+  );
 }

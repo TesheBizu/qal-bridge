@@ -27,8 +27,6 @@ export type EnglishLexicon = {
    * sense of a word like "bank".
    */
   lookUp(word: string, partOfSpeech: string, hints: readonly string[]): LexiconEntry | null;
-  /** How often a large text collection uses the word. 0 when rare or unknown. */
-  frequency?(word: string): number;
   /** Pronunciation in IPA without slashes, or null. */
   pronounce(word: string, partOfSpeech: string): string | null;
 };

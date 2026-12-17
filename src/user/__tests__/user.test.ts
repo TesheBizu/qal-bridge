@@ -10,6 +10,7 @@ import {
   history,
   HISTORY_LIMIT,
   nextProgress,
+  pickForRound,
   toggleFavorite,
 } from '..';
 import { readSaved, save } from '../storage';
@@ -82,22 +83,37 @@ describe('cards', () => {
 
   it('waits longer each time a word is known', () => {
     const first = nextProgress(undefined, true, now);
-    expect(first).toEqual({ box: 1, due: midnight(17) });
-    expect(nextProgress(first, true, now)).toEqual({ box: 2, due: midnight(19) });
+    expect(first).toEqual({ box: 1, due: midnight(19) });
+    expect(nextProgress(first, true, now)).toEqual({ box: 2, due: midnight(23) });
     expect(nextProgress({ box: 5, due: 0 }, true, now).box).toBe(5);
   });
 
-  it('starts over when a word is forgotten', () => {
-    expect(nextProgress({ box: 4, due: 0 }, false, now)).toEqual({ box: 0, due: now });
+  it('starts over tomorrow when a word is forgotten', () => {
+    expect(nextProgress({ box: 4, due: 0 }, false, now)).toEqual({ box: 0, due: midnight(17) });
   });
 
   it('asks new and due cards, not waiting ones', () => {
     answerCard('b', true, now);
     expect(dueCards(['a', 'b', 'c'], cardProgress.get(), now)).toEqual(['a', 'c']);
-    expect(dueCards(['a', 'b', 'c'], cardProgress.get(), midnight(17))).toContain('b');
+    expect(dueCards(['a', 'b', 'c'], cardProgress.get(), midnight(19))).toContain('b');
+  });
+
+  it('fills a round with new words, and few from earlier rounds', () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `w${i}`);
+    const old = Object.fromEntries(ids.slice(0, 8).map((id) => [id, { box: 0, due: 0 }]));
+    const round = pickForRound(ids, old, now, 10);
+    expect(new Set(round).size).toBe(10);
+    expect(round.filter((id) => old[id])).toHaveLength(2);
+  });
+
+  it('does not ask a word again until its wait is over, unless nothing else is left', () => {
+    answerCard('a', false, now);
+    answerCard('b', true, now);
+    expect(pickForRound(['a', 'b', 'c', 'd'], cardProgress.get(), now, 2)).toEqual(['c', 'd']);
+    expect(pickForRound(['b', 'a', 'c'], cardProgress.get(), now, 3)).toEqual(['c', 'a', 'b']);
   });
 
   it('counts learned words', () => {
-    expect(countLearned(['a', 'b'], { a: { box: 3, due: 0 }, b: { box: 2, due: 0 } })).toBe(1);
+    expect(countLearned(['a', 'b'], { a: { box: 2, due: 0 }, b: { box: 1, due: 0 } })).toBe(1);
   });
 });

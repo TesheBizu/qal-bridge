@@ -17,6 +17,10 @@ import {
 import { wordDetails } from '@/dictionary/word';
 import { DICTIONARY_VERSION } from '@/dictionary/version';
 
+import practiceRows from '../data/practice-words.json';
+
+const practiceWords = practiceRows as [string, string, string, string][];
+
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
 
 const path = join(__dirname, '..', 'assets', 'db', 'dictionary.db');
@@ -105,7 +109,8 @@ describe('bundled dictionary.db', () => {
     const guesses = async (query: string) =>
       (await suggestEnglish(readable, query, [])).map((item) => item.word);
     expect((await guesses('watr'))[0]).toBe('water');
-    expect(await guesses('sofa')).toEqual([]);
+    expect((await guesses('sofaa'))[0]).toBe('sofa');
+    expect(await guesses('zzqx')).toEqual([]);
   });
 
   it('has a page for every synonym', async () => {
@@ -131,6 +136,28 @@ describe('bundled dictionary.db', () => {
         const { choices } = makeQuestion(word, 'en', pool);
         expect(new Set(choices.map((choice) => choice.text.am)).size).toBe(4);
       }
+    }
+  });
+
+  it.each([
+    ['January', 'noun', 'ጥር'],
+    ['theory', 'noun', 'ንድፈ ሐሳብ'],
+    ['kid', 'noun', 'ልጅ'],
+    ['knee', 'noun', 'ጉልበት'],
+    ['tube', 'noun', 'ቱቦ'],
+  ])('translates %s the way people say it', async (word, partOfSpeech, amharic) => {
+    const details = await englishDetails(readable, `${word.toLowerCase()}|${partOfSpeech}`);
+    expect(details?.translations[0].amharic).toBe(amharic);
+  });
+
+  it('asks every reviewed practice word with its reviewed translation', async () => {
+    const pool = new Map((await loadQuizWords(readable)).map((word) => [word.ref.key, word]));
+    expect(pool.size).toBe(practiceWords.length);
+    for (const [english, partOfSpeech, amharic, level] of practiceWords) {
+      expect(pool.get(`${english.toLowerCase()}|${partOfSpeech}`)).toMatchObject({
+        text: { en: english, am: amharic },
+        level,
+      });
     }
   });
 

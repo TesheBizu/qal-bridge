@@ -8,7 +8,6 @@ type SenseRef = { synset: string; pos: string; number: number; uses: number };
 export type WordNet = {
   has(word: string): boolean;
   isCommon(word: string): boolean;
-  frequency(word: string): number;
   lookUp(word: string, partOfSpeech: string, hints: readonly string[]): LexiconEntry | null;
 };
 
@@ -115,8 +114,6 @@ export function readWordNet(files: Record<WordNetFile, string>, senseIndex: stri
       (senses.get(word.toLowerCase()) ?? []).some((sense) =>
         read(sense.synset)?.words.includes(word.toLowerCase()),
       ),
-    frequency: (word) =>
-      (senses.get(word.toLowerCase()) ?? []).reduce((total, sense) => total + sense.uses, 0),
     lookUp(word, partOfSpeech, hints) {
       // "be ill" is a verb in Amharic, explained by the adjective "ill".
       const state = /^be (\S+)$/i.exec(word)?.[1];

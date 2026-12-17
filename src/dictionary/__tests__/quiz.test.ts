@@ -1,4 +1,4 @@
-import { makeQuestion, toQuizWord, type Level, type QuizWord } from '../quiz';
+import { makeQuestion, makeRound, toQuizWord, type Level, type QuizWord } from '../quiz';
 
 const word = (en: string, am: string, level: Level = 'easy', also: string[] = []): QuizWord => ({
   ref: { language: 'en', key: `${en}|noun` },
@@ -47,6 +47,22 @@ describe('makeQuestion', () => {
       'chisel',
       'church',
     ]);
+  });
+});
+
+describe('makeRound', () => {
+  it('shows every word once in a round, as an answer or as a wrong choice', () => {
+    const many = Array.from({ length: 60 }, (_, i) => word(`word${i}`, `ቃል${i}`));
+    const round = makeRound(many.slice(0, 10), 'en', many);
+    expect(round).toHaveLength(10);
+    const shown = round.flatMap(({ choices }) => choices.map((choice) => choice.ref.key));
+    expect(shown).toHaveLength(40);
+    expect(new Set(shown).size).toBe(40);
+  });
+
+  it('still offers four choices from a small pool', () => {
+    const round = makeRound([pool[2], pool[3]], 'en', pool);
+    for (const { choices } of round) expect(choices).toHaveLength(4);
   });
 });
 

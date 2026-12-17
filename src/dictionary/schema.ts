@@ -59,6 +59,14 @@ export type SourceWord = {
   relations?: SourceRelation[];
 };
 
+/** A pair checked by hand: the best translation of an English word, and its practice level. */
+export type PracticeWord = {
+  english: string;
+  partOfSpeech: string;
+  amharic: string;
+  level: string;
+};
+
 /** The subset of a synchronous SQLite connection the build needs. */
 export type WritableDatabase = {
   exec(sql: string): void;
@@ -141,8 +149,8 @@ CREATE TABLE english_words (
   -- American pronunciation in IPA. May be empty.
   ipa TEXT NOT NULL,
   folded TEXT NOT NULL,
-  -- How common the word is in English, for the practice levels. 0 is rare.
-  frequency INTEGER NOT NULL,
+  -- Practice level of words whose first translation was checked by hand, else empty.
+  practice TEXT NOT NULL,
   -- 0 for synonyms without an Amharic translation. They have a page, so every
   -- synonym can be opened, but stay out of the lists.
   translated INTEGER NOT NULL
@@ -247,6 +255,7 @@ export function buildDictionary(
   words: readonly SourceWord[],
   sources: readonly Source[],
   lexicon: EnglishLexicon = EMPTY_LEXICON,
+  practice: readonly PracticeWord[] = [],
 ): void {
   db.exec(SCHEMA_SQL);
   const insertSource = db.prepare(
@@ -314,7 +323,7 @@ export function buildDictionary(
       insertRelation.run(index + 1, position, type, to + 1),
     );
   });
-  insertEnglishWords(db, words, lexicon);
+  insertEnglishWords(db, words, lexicon, practice);
   db.exec(`INSERT INTO entries_fts (entries_fts) VALUES ('rebuild')`);
   db.exec('COMMIT');
   db.exec(`PRAGMA user_version = ${DICTIONARY_VERSION}`);
@@ -326,9 +335,10 @@ function insertEnglishWords(
   db: WritableDatabase,
   words: readonly SourceWord[],
   lexicon: EnglishLexicon,
+  practice: readonly PracticeWord[],
 ): void {
   const insertWord = db.prepare(
-    'INSERT INTO english_words (id, key, word, part_of_speech, ipa, folded, frequency, translated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO english_words (id, key, word, part_of_speech, ipa, folded, practice, translated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   );
   const insertTranslation = db.prepare(
     'INSERT INTO english_translations (word_id, position, entry_id) VALUES (?, ?, ?)',
@@ -348,7 +358,15 @@ function insertEnglishWords(
     from?: { type: EnglishRelationType; word: string };
   };
   const foldedWord = (word: string) => tokenize(word).join(' ');
-  const items: Item[] = [...collectEnglishWords(words, lexicon)];
+  const levels = new Map<string, PracticeWord>(
+    practice.map((word) => [`${foldedWord(word.english)}|${word.partOfSpeech}`, word]),
+  );
+  // The translation that was checked by hand comes first.
+  const items: Item[] = collectEnglishWords(words, lexicon).map((item) => {
+    const best = levels.get(item.key)?.amharic;
+    const isBest = (index: number) => Number(words[index].amharic === best);
+    return { ...item, translations: item.translations.sort((a, b) => isBest(b) - isBest(a)) };
+  });
   const translated = items.length;
   const ids = new Map(items.map((item, index) => [item.key, index + 1]));
   const anyId = new Map<string, number>();
@@ -393,7 +411,7 @@ function insertEnglishWords(
       item.partOfSpeech,
       lexicon.pronounce(item.word, item.partOfSpeech) ?? '',
       foldedWord(item.word),
-      lexicon.frequency?.(item.word) ?? 0,
+      levels.get(item.key)?.level ?? '',
       index < translated ? 1 : 0,
     );
     for (const term of tokenize(item.word)) insertTerm.run(term, id);
