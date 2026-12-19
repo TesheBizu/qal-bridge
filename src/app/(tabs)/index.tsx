@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { BackHandler, Keyboard, View } from 'react-native';
+import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { WordItemRow } from '@/components/entry-row';
 import { BrandMark } from '@/components/brand-mark';
@@ -12,7 +12,7 @@ import { SearchField, type SearchInput } from '@/components/search-field';
 import { ThemedText } from '@/components/themed-text';
 import { WordOfTheDay } from '@/components/word-of-the-day';
 import { useBrowse, useSearch, type Language, type WordItem } from '@/dictionary';
-import { useTheme } from '@/theme';
+import { useTheme, wideBreakpoint } from '@/theme';
 
 /** Time for the field to take its new keyboard setting before it is focused again. */
 const KEYBOARD_SWITCH_MS = 80;
@@ -20,6 +20,7 @@ const KEYBOARD_SWITCH_MS = 80;
 const keyOf = (item: WordItem) => item.entry.key;
 
 export default function SearchScreen() {
+  const wide = useWindowDimensions().width >= wideBreakpoint;
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState<Language>('en');
   /** In Amharic, the app's own keyboard is used until the person asks for the phone's. */
@@ -79,10 +80,10 @@ export default function SearchScreen() {
 
   return (
     <Screen
-      title="Qal Bridge"
-      // The logo has the letters already.
-      amharic=" "
-      heading={<BrandMark />}
+      title="Search"
+      amharic="ፍለጋ"
+      // Phones show the logo here; the wide layout has it in the side menu.
+      heading={wide ? undefined : <BrandMark />}
       compact={searching || fidelOpen}
       scrollKey={`${language}:${query}`}
       onScrollStart={closeKeys}
@@ -97,7 +98,9 @@ export default function SearchScreen() {
             value={query}
             onChangeText={setQuery}
           />
-          <LanguagePicker value={language} onChange={changeLanguage} />
+          <View style={wide ? styles.picker : undefined}>
+            <LanguagePicker value={language} onChange={changeLanguage} />
+          </View>
         </>
       }
       list={{
@@ -185,3 +188,5 @@ function Message({ title, message }: { title: string; message: string }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({ picker: { maxWidth: 340 } });

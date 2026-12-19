@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
-import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandMark } from '@/components/brand-mark';
 import { HideTabsContext } from '@/components/hide-tabs';
 import { ThemedText } from '@/components/themed-text';
 import { NATIVE_DRIVER, useReduceMotion } from '@/components/use-reduce-motion';
@@ -43,6 +44,10 @@ const tabs: {
   },
 ];
 
+const SIDEBAR_WIDTH = 248;
+
+type SidebarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
 export default function TabLayout() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
@@ -53,6 +58,7 @@ export default function TabLayout() {
   return (
     <HideTabsContext.Provider value={setHidden}>
       <Tabs
+        tabBar={wide ? (props) => <Sidebar {...props} /> : undefined}
         screenOptions={{
           headerShown: false,
           // The keyboard needs the room more than the tabs do.
@@ -60,17 +66,10 @@ export default function TabLayout() {
           tabBarAllowFontScaling: false,
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textMuted,
-          tabBarActiveBackgroundColor: wide ? colors.surfaceMuted : undefined,
           tabBarPosition: wide ? 'left' : 'bottom',
           tabBarLabelPosition: wide ? 'beside-icon' : 'below-icon',
           tabBarStyle: wide
-            ? {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                width: 220,
-                paddingTop: spacing.xl,
-                paddingHorizontal: spacing.sm,
-              }
+            ? { width: SIDEBAR_WIDTH }
             : {
                 backgroundColor: colors.surface,
                 borderTopColor: colors.border,
@@ -161,7 +160,80 @@ function TabIcon({
 }
 
 const styles = StyleSheet.create({
+  sidebar: { width: SIDEBAR_WIDTH },
+  entry: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
+  mark: { width: 3, height: 24, borderRadius: 2, marginLeft: -8 },
   item: { width: '100%', height: '100%' },
   tab: { alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11, lineHeight: 18 },
 });
+
+/**
+ * The side menu of the wide web layout: the logo, then each page with its
+ * Amharic name and, beneath it, the English one.
+ */
+function Sidebar({ state, navigateToTab }: SidebarProps) {
+  const { colors, spacing, radius } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={[
+        styles.sidebar,
+        { backgroundColor: colors.hero, paddingTop: spacing.xl + insets.top, padding: spacing.lg },
+      ]}>
+      <View style={{ paddingHorizontal: spacing.sm, paddingBottom: spacing.xl }}>
+        <BrandMark width={112} title={false} />
+      </View>
+      <View style={{ gap: spacing.xs }}>
+        {state.routes.map((route, index) => {
+          const tab = tabs.find(({ name }) => name === route.name);
+          if (!tab) return null;
+          const focused = state.index === index;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={`${tab.title}, ${tab.amharic}`}
+              accessibilityState={{ selected: focused }}
+              onPress={() => navigateToTab(route.key)}
+              style={(item) => [
+                styles.entry,
+                {
+                  borderRadius: radius.md,
+                  paddingHorizontal: spacing.md,
+                  gap: spacing.md,
+                  backgroundColor: focused
+                    ? colors.heroRaised
+                    : (item as { hovered?: boolean }).hovered || item.pressed
+                      ? 'rgba(255, 255, 255, 0.06)'
+                      : 'transparent',
+                },
+              ]}>
+              <View
+                style={[styles.mark, { backgroundColor: focused ? colors.accent : 'transparent' }]}
+              />
+              <Ionicons
+                name={focused ? tab.activeIcon : tab.icon}
+                size={21}
+                color={focused ? colors.accent : colors.onHeroMuted}
+                aria-hidden
+              />
+              <View>
+                <ThemedText
+                  weight="semibold"
+                  color={focused ? 'onHero' : 'onHeroMuted'}
+                  maxFontSizeMultiplier={1.2}>
+                  {tab.amharic}
+                </ThemedText>
+                <ThemedText variant="caption" color="onHeroMuted" maxFontSizeMultiplier={1.2}>
+                  {tab.title}
+                </ThemedText>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

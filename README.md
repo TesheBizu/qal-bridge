@@ -142,6 +142,13 @@ example sentences from [Google SMOL](https://huggingface.co/datasets/google/smol
 (CC BY 4.0). The generated `assets/db/dictionary.db` is therefore licensed
 **CC BY-SA 4.0**. See [docs/data-pipeline.md](docs/data-pipeline.md).
 
+## Web demo
+
+Every push to `main` publishes the web version to GitHub Pages
+(`.github/workflows/pages.yml`). Turn it on once under Settings > Pages by
+choosing "GitHub Actions" as the source. The demo is then at
+<https://tesheBizu.github.io/qal-bridge/>.
+
 ## Security
 
 No server, accounts or network calls, so most web security holes do not apply.
