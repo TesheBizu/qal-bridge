@@ -1,11 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import {
   Animated,
   BackHandler,
   Easing,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -13,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { headwordFont, palette, radius, spacing, touchTarget, useTheme } from '@/theme';
+import { headwordFont, radius, spacing, useTheme } from '@/theme';
 
 import { BrandMark } from './brand-mark';
 import { ThemedText } from './themed-text';
@@ -38,33 +37,54 @@ const LOGO_AT = 150;
 const TEXT_AT = 650;
 const FEATURE_AT = 1050;
 const FEATURE_STEP = 130;
-const BUTTON_AT = FEATURE_AT + FEATURES.length * FEATURE_STEP + 150;
+/** The last part is in place at about 2.1 s; the intro stays a moment, then leaves by itself. */
+const LEAVE_AT = 3300;
+const LEAVE_AT_REDUCED_MOTION = 1800;
+const FADE_MS = 380;
 
 /**
- * The first screen after installing: the logo in full, what Qal Bridge is, and
- * a way in. The parts arrive one after the other; with reduced motion they are
- * simply there.
+ * Plays every time the app opens or comes back: the logo in full, the line
+ * "every word is a bridge", and what the app does. The parts arrive one after
+ * the other, then the intro fades into the app by itself. A tap skips it. With
+ * reduced motion everything is simply there.
  */
 export function Intro({ onDone }: { onDone: () => void }) {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
-  const [leaving, setLeaving] = useState(false);
+  const leaving = useRef(false);
   const [screen] = useState(() => new Animated.Value(1));
   const [logo] = useState(() => new Animated.Value(0));
   const [float] = useState(() => new Animated.Value(0));
   const [drift] = useState(() => new Animated.Value(0));
-  const [parts] = useState(() =>
-    Array.from({ length: FEATURES.length + 3 }, () => new Animated.Value(0)),
-  );
-  const [title, tagline, ...rest] = parts;
-  const features = rest.slice(0, FEATURES.length);
-  const button = rest[FEATURES.length];
+  const [title] = useState(() => new Animated.Value(0));
+  const [features] = useState(() => FEATURES.map(() => new Animated.Value(0)));
+
+  const leave = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (reduceMotion) return onDone();
+    Animated.timing(screen, {
+      toValue: 0,
+      duration: FADE_MS,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: NATIVE_DRIVER,
+    }).start(() => onDone());
+  };
+  // The timer must call the latest version, not the one of the first render.
+  const leaveNow = useRef(leave);
+  useEffect(() => {
+    leaveNow.current = leave;
+  });
 
   useEffect(() => {
+    const timer = setTimeout(
+      () => leaveNow.current(),
+      reduceMotion ? LEAVE_AT_REDUCED_MOTION : LEAVE_AT,
+    );
     if (reduceMotion) {
-      [logo, ...parts].forEach((value) => value.setValue(1));
-      return;
+      [logo, title, ...features].forEach((value) => value.setValue(1));
+      return () => clearTimeout(timer);
     }
     const rise = (value: Animated.Value, delay: number) =>
       Animated.timing(value, {
@@ -100,35 +120,24 @@ export function Intro({ onDone }: { onDone: () => void }) {
         useNativeDriver: NATIVE_DRIVER,
       }),
       rise(title, TEXT_AT),
-      rise(tagline, TEXT_AT + 160),
       ...features.map((value, index) => rise(value, FEATURE_AT + index * FEATURE_STEP)),
-      rise(button, BUTTON_AT),
       loop(float, 2400),
       loop(drift, 7000),
     ]);
     all.start();
-    return () => all.stop();
-  }, [reduceMotion, logo, float, drift, parts, title, tagline, features, button]);
-
-  const leave = () => {
-    if (leaving) return;
-    setLeaving(true);
-    if (reduceMotion) return onDone();
-    Animated.timing(screen, {
-      toValue: 0,
-      duration: 380,
-      easing: Easing.in(Easing.cubic),
-      useNativeDriver: NATIVE_DRIVER,
-    }).start(() => onDone());
-  };
+    return () => {
+      clearTimeout(timer);
+      all.stop();
+    };
+  }, [reduceMotion, logo, float, drift, title, features]);
 
   useEffect(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
-      leave();
+      leaveNow.current();
       return true;
     });
     return () => listener.remove();
-  });
+  }, []);
 
   const arrive = (value: Animated.Value, distance = 18) => ({
     opacity: value,
@@ -136,9 +145,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
       { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) },
     ],
   });
-  // Small phones keep the button on screen.
-  const short = height < 700;
-  const logoWidth = Math.min(width * 0.62, height * (height < 620 ? 0.2 : short ? 0.24 : 0.3), 280);
+  // Small phones get a smaller logo.
+  const logoWidth = Math.min(width * 0.62, height * (height < 620 ? 0.22 : 0.3), 280);
 
   return (
     <Animated.View
@@ -191,10 +199,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
         ))}
       </View>
       <SafeAreaView style={styles.fill}>
-        <ScrollView
-          contentContainerStyle={[styles.page, short && styles.tightPage]}
-          bounces={false}>
-          <View style={[styles.column, short && styles.tight]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Skip the intro"
+          onPress={leave}
+          style={styles.page}>
+          <View style={styles.column}>
             <Animated.View
               style={[
                 styles.logo,
@@ -225,12 +235,6 @@ export function Intro({ onDone }: { onDone: () => void }) {
               </ThemedText>
             </Animated.View>
 
-            <Animated.View style={arrive(tagline)}>
-              <ThemedText color="onHero" style={styles.text}>
-                A free Amharic and English dictionary in your pocket. Qal (ቃል) means “word”.
-              </ThemedText>
-            </Animated.View>
-
             <View style={styles.features}>
               {FEATURES.map(({ icon, text }, index) => (
                 <Animated.View
@@ -257,25 +261,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
                 </Animated.View>
               ))}
             </View>
-
-            <Animated.View style={[styles.stretch, arrive(button, 24)]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Start exploring"
-                onPress={leave}
-                style={({ pressed }) => [
-                  styles.button,
-                  { backgroundColor: colors.accent },
-                  pressed && { transform: [{ scale: 0.97 }] },
-                ]}>
-                <ThemedText weight="semibold" style={{ color: palette.ink }}>
-                  Start exploring
-                </ThemedText>
-                <Ionicons name="arrow-forward" size={18} color={palette.ink} aria-hidden />
-              </Pressable>
-            </Animated.View>
           </View>
-        </ScrollView>
+        </Pressable>
       </SafeAreaView>
     </Animated.View>
   );
@@ -283,16 +270,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  page: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl },
-  column: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    alignItems: 'center',
-    gap: spacing.lg,
-  },
-  tight: { gap: spacing.sm + 2 },
-  tightPage: { paddingVertical: spacing.md },
+  page: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl },
+  column: { width: '100%', maxWidth: 420, alignItems: 'center', gap: spacing.xl },
   logo: { marginBottom: spacing.xs },
   centered: { alignItems: 'center', gap: spacing.xs },
   title: { fontSize: 32, lineHeight: 40 },
@@ -305,14 +284,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 2,
-  },
-  stretch: { alignSelf: 'stretch', marginTop: spacing.sm },
-  button: {
-    minHeight: touchTarget + 4,
-    borderRadius: radius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
   },
 });

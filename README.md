@@ -32,7 +32,7 @@ connection.
 - Multiple-choice practice with 1,411 reviewed words on three levels, or with your own favorites
 - Favorites and history of opened words, kept on the device
 - On-screen fidel keyboard, no Amharic input method needed
-- An animated intro on the first start
+- An animated intro every time the app opens
 - Light and dark themes, automatic or chosen in Settings
 
 ## Tech stack

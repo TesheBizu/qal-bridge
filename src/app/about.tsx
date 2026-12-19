@@ -3,14 +3,12 @@ import Constants from 'expo-constants';
 import { Children, Fragment, useState, type ComponentProps, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { ActionButton } from '@/components/action-button';
 import { BrandMark } from '@/components/brand-mark';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { BackButton } from '@/components/word-page';
 import { useDictionary, useDictionaryInfo, type DictionaryInfo } from '@/dictionary';
 import { touchTarget, useTheme } from '@/theme';
-import { intro } from '@/user';
 
 const REPOSITORY = 'https://github.com/TesheBizu/qal-bridge';
 
@@ -39,7 +37,6 @@ export default function AboutScreen() {
         An Amharic and English dictionary that works without internet. Qal (ቃል) means “word” in
         Amharic.
       </ThemedText>
-      <ActionButton quiet label="See the intro again" onPress={() => intro.set('new')} />
       <Group title="Dictionary">
         <Row label="Amharic words" value={info ? info.entries.toLocaleString('en') : ''} />
         <Row label="English words" value={info ? info.englishWords.toLocaleString('en') : ''} />

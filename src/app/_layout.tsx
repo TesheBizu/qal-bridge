@@ -16,13 +16,13 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import Head from 'expo-router/head';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import { Intro } from '@/components/intro';
 import { DictionaryProvider } from '@/dictionary/provider';
 import { useReminder } from '@/reminder';
 import { useTheme } from '@/theme';
-import { intro, useStored } from '@/user';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -74,7 +74,7 @@ export default function RootLayout() {
         <HideSplash />
         <Stack screenOptions={{ headerShown: false }} />
         <DailyReminder />
-        <FirstStart />
+        <IntroOnStart />
       </DictionaryProvider>
     </ThemeProvider>
   );
@@ -89,19 +89,32 @@ function DailyReminder() {
 const noChanges = () => () => undefined;
 
 /**
- * The intro, over everything, on the first start. Only after mounting: the
- * static web page is made without saved data and must not show it to everyone.
+ * The intro, over everything, every time the app opens and every time it
+ * comes back from the background. Only after mounting: the static web page is
+ * made without a phone around it and must not contain the intro.
  */
-function FirstStart() {
-  const seen = useStored(intro) === 'seen';
-  // False while the static web page is made, true on the device.
+function IntroOnStart() {
   const mounted = useSyncExternalStore(
     noChanges,
     () => true,
     () => false,
   );
-  if (!mounted || seen) return null;
-  return <Intro onDone={() => intro.set('seen')} />;
+  const [showing, setShowing] = useState(true);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    let away = false;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') away = true;
+      else if (state === 'active' && away) {
+        away = false;
+        setRound((current) => current + 1);
+        setShowing(true);
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+  if (!mounted || !showing) return null;
+  return <Intro key={round} onDone={() => setShowing(false)} />;
 }
 
 /** Rendered once the dictionary is open, so the splash never gives way to a blank screen. */
