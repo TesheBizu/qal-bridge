@@ -20,6 +20,8 @@ connection.
 
 **Try it in your browser: <https://tesheBizu.github.io/qal-bridge/>**
 
+**Android: [download the app](https://expo.dev/accounts/thegodofmischief/projects/qal-bridge/builds/51282855-d03f-4640-b61f-c6b8c78e01f2)** (open the link on your phone)
+
 > **Status:** early development. Search, word pages, the Amharic keyboard,
 > favorites, history, practice and themes work, on a dictionary of 2,881
 > Amharic and 4,293 English words built from open data. See the [roadmap](#roadmap).
@@ -135,7 +137,7 @@ test keeps every text color at WCAG AA contrast in both themes.
 - [x] **8. Learning:** word of the day with notification, multiple-choice practice
 - [x] **9. Polish:** theme switch, app icon and splash screen, accessibility check, About page
 - [x] **10a. Web demo** on GitHub Pages
-- [ ] **10b. Android APK** built with EAS
+- [x] **10b. Android APK** built with EAS
 
 ## Dictionary data
 
@@ -155,7 +157,12 @@ Settings > Pages by choosing "GitHub Actions" as the source, and change
 
 ## Android app
 
-The build steps for the APK are in [docs/android-build.md](docs/android-build.md).
+[Download the APK](https://expo.dev/accounts/thegodofmischief/projects/qal-bridge/builds/51282855-d03f-4640-b61f-c6b8c78e01f2) (version 0.1.0). Open the link on an Android phone
+and tap Install. Android may ask you to allow installs from your browser, and
+Google Play Protect may warn about an app from outside the Play Store; this is
+normal for apps shared as a file.
+
+The build steps are in [docs/android-build.md](docs/android-build.md).
 
 ## Security
 
