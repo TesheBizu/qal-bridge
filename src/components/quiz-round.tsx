@@ -75,6 +75,7 @@ export function QuizRound({ questions, onFinish, ...deck }: QuizRoundProps) {
         <ThemedText
           variant={[...word.text[from]].length > LONG_WORD ? 'featureLong' : 'feature'}
           color="onHighlight"
+          accessibilityRole="header"
           style={styles.centered}>
           {word.text[from]}
         </ThemedText>

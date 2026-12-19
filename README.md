@@ -84,6 +84,7 @@ src/
     (tabs)/            Bottom tabs: Search, Favorites, History, Practice, Settings
     word.tsx           Amharic word page, opened as /word?key=ቤት|noun
     english.tsx        English word page, opened as /english?key=house|noun
+    about.tsx          About page: version, sources, licenses
   components/          Shared UI (Screen, SearchField, EntryRow, TibebBand, ...)
   dictionary/          SQLite search: normalization, schema, queries, provider
   reminder/            The daily notification
@@ -128,7 +129,7 @@ test keeps every text color at WCAG AA contrast in both themes.
 - [x] **6. Favorites and history:** stored on the device
 - [x] **7. Fidel keyboard:** on-screen Amharic keyboard
 - [x] **8. Learning:** word of the day with notification, multiple-choice practice
-- [ ] **9. Polish:** theme switch, app icon and splash screen (done), accessibility, About page
+- [x] **9. Polish:** theme switch, app icon and splash screen, accessibility check, About page
 - [ ] **10. Release:** Android APK, web demo on GitHub Pages
 
 ## Dictionary data
