@@ -136,7 +136,7 @@ test keeps every text color at WCAG AA contrast in both themes.
 - [x] **7. Fidel keyboard:** on-screen Amharic keyboard
 - [x] **8. Learning:** word of the day with notification, multiple-choice practice
 - [x] **9. Polish:** theme switch, app icon and splash screen, accessibility check, About page
-- [x] **10a. Web demo** on GitHub Pages and Android APK** built with EAS
+- [x] **10. Web demo** on GitHub Pages and Android APK** built with EAS
 
 ## Dictionary data
 
