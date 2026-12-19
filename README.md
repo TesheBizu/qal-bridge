@@ -3,6 +3,7 @@
 **An offline Amharic ⇄ English dictionary for Android and the web.**
 
 [![CI](https://github.com/TesheBizu/qal-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/TesheBizu/qal-bridge/actions/workflows/ci.yml)
+[![Web demo](https://img.shields.io/badge/web%20demo-open-F2B632.svg)](https://tesheBizu.github.io/qal-bridge/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1B5E3F.svg)](LICENSE)
 
 _Qal_ (ቃል) means "word" in Amharic. Qal Bridge lets you look up words in
@@ -16,6 +17,8 @@ connection.
   <img src="docs/screenshots/practice.png" alt="A practice question with four choices" width="260" />
   <img src="docs/screenshots/word-dark.png" alt="An Amharic word in dark mode" width="260" />
 </p>
+
+**Try it in your browser: <https://tesheBizu.github.io/qal-bridge/>**
 
 > **Status:** early development. Search, word pages, the Amharic keyboard,
 > favorites, history, practice and themes work, on a dictionary of 2,881
@@ -131,7 +134,8 @@ test keeps every text color at WCAG AA contrast in both themes.
 - [x] **7. Fidel keyboard:** on-screen Amharic keyboard
 - [x] **8. Learning:** word of the day with notification, multiple-choice practice
 - [x] **9. Polish:** theme switch, app icon and splash screen, accessibility check, About page
-- [ ] **10. Release:** Android APK, web demo on GitHub Pages
+- [x] **10a. Web demo** on GitHub Pages
+- [ ] **10b. Android APK** built with EAS
 
 ## Dictionary data
 
@@ -144,10 +148,14 @@ example sentences from [Google SMOL](https://huggingface.co/datasets/google/smol
 
 ## Web demo
 
-Every push to `main` publishes the web version to GitHub Pages
-(`.github/workflows/pages.yml`). Turn it on once under Settings > Pages by
-choosing "GitHub Actions" as the source. The demo is then at
-<https://tesheBizu.github.io/qal-bridge/>.
+Live at <https://tesheBizu.github.io/qal-bridge/>. Every push to `main` updates it
+through `.github/workflows/pages.yml`. For a fork, turn it on once under
+Settings > Pages by choosing "GitHub Actions" as the source, and change
+`/qal-bridge` in the workflow to the name of your repository.
+
+## Android app
+
+The build steps for the APK are in [docs/android-build.md](docs/android-build.md).
 
 ## Security
 
