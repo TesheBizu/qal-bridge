@@ -6,6 +6,8 @@ import { Linking } from 'react-native';
 import SettingsScreen from '@/app/(tabs)/settings';
 import AboutScreen from '@/app/about';
 
+import { intro } from '@/user';
+
 import { TestDictionaryProvider } from './helpers/dictionary';
 
 function Dictionary({ children }: { children: ReactNode }) {
@@ -35,6 +37,13 @@ describe('about', () => {
     expect(screen.getByText('Works offline')).toBeTruthy();
   });
 
+  it('can show the intro again', async () => {
+    intro.set('seen');
+    await open('/about');
+    await fireEvent.press(screen.getByRole('button', { name: 'See the intro again' }));
+    expect(intro.get()).toBe('new');
+  });
+
   it('links to the code and to a new issue for wrong translations', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await open('/about');
@@ -42,5 +51,7 @@ describe('about', () => {
     expect(openURL).toHaveBeenCalledWith('https://github.com/TesheBizu/qal-bridge/issues/new');
     await fireEvent.press(screen.getByRole('link', { name: /^Teshome Bizuayehu/ }));
     expect(openURL).toHaveBeenLastCalledWith('https://github.com/TesheBizu/qal-bridge');
+    // The test source points to https://example.com, so it opens too; nothing else does.
+    for (const [url] of openURL.mock.calls) expect(url).toMatch(/^https:\/\//);
   });
 });

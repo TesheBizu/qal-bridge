@@ -32,6 +32,7 @@ connection.
 - Multiple-choice practice with 1,411 reviewed words on three levels, or with your own favorites
 - Favorites and history of opened words, kept on the device
 - On-screen fidel keyboard, no Amharic input method needed
+- An animated intro on the first start
 - Light and dark themes, automatic or chosen in Settings
 
 ## Tech stack
@@ -140,6 +141,11 @@ The words come from the Amharic entries of
 example sentences from [Google SMOL](https://huggingface.co/datasets/google/smol)
 (CC BY 4.0). The generated `assets/db/dictionary.db` is therefore licensed
 **CC BY-SA 4.0**. See [docs/data-pipeline.md](docs/data-pipeline.md).
+
+## Security
+
+No server, accounts or network calls, so most web security holes do not apply.
+See [docs/security.md](docs/security.md) for the review.
 
 ## License
 

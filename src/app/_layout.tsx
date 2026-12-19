@@ -16,11 +16,13 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import Head from 'expo-router/head';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
+import { Intro } from '@/components/intro';
 import { DictionaryProvider } from '@/dictionary/provider';
 import { useReminder } from '@/reminder';
 import { useTheme } from '@/theme';
+import { intro, useStored } from '@/user';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -72,6 +74,7 @@ export default function RootLayout() {
         <HideSplash />
         <Stack screenOptions={{ headerShown: false }} />
         <DailyReminder />
+        <FirstStart />
       </DictionaryProvider>
     </ThemeProvider>
   );
@@ -81,6 +84,24 @@ export default function RootLayout() {
 function DailyReminder() {
   useReminder();
   return null;
+}
+
+const noChanges = () => () => undefined;
+
+/**
+ * The intro, over everything, on the first start. Only after mounting: the
+ * static web page is made without saved data and must not show it to everyone.
+ */
+function FirstStart() {
+  const seen = useStored(intro) === 'seen';
+  // False while the static web page is made, true on the device.
+  const mounted = useSyncExternalStore(
+    noChanges,
+    () => true,
+    () => false,
+  );
+  if (!mounted || seen) return null;
+  return <Intro onDone={() => intro.set('seen')} />;
 }
 
 /** Rendered once the dictionary is open, so the splash never gives way to a blank screen. */
